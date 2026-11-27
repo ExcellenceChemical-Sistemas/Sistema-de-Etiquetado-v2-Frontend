@@ -34,6 +34,11 @@ const plazoDe = (p: { categoriaObservacion?: string | null }) =>
 const dentroDePlazo = (p: { horas: number; categoriaObservacion?: string | null }) =>
   p.horas <= plazoDe(p);
 
+// Estas observaciones no tienen plazo: dependen del cliente, no de almacén. No cuentan ni dentro ni fuera.
+const SIN_PLAZO = ["RECOGE_EN_ALMACEN"];
+const aplicaPlazo = (p: { categoriaObservacion?: string | null }) =>
+  !(p.categoriaObservacion && SIN_PLAZO.includes(p.categoriaObservacion));
+
 const filtroMes = ref("TODOS");
 const filtroAnio = ref("TODOS");
 
@@ -84,8 +89,10 @@ const pedidosFiltrados = computed(() => {
 const resumen = computed(() => {
   const lista = pedidosFiltrados.value;
   const total = lista.length;
-  const dentro = lista.filter(dentroDePlazo).length;
-  const fuera = total - dentro;
+  const medibles = lista.filter(aplicaPlazo);
+  const sinPlazo = total - medibles.length;
+  const dentro = medibles.filter(dentroDePlazo).length;
+  const fuera = medibles.length - dentro;
   const promedioHoras = total ? lista.reduce((s, p) => s + p.horas, 0) / total : 0;
   const varianza = total
     ? lista.reduce((s, p) => s + (p.horas - promedioHoras) ** 2, 0) / total
@@ -95,8 +102,9 @@ const resumen = computed(() => {
     total,
     dentro,
     fuera,
-    pctDentro: total ? (dentro / total) * 100 : 0,
-    pctFuera: total ? (fuera / total) * 100 : 0,
+    sinPlazo,
+    pctDentro: medibles.length ? (dentro / medibles.length) * 100 : 0,
+    pctFuera: medibles.length ? (fuera / medibles.length) * 100 : 0,
     promedioHoras,
     promedioDias: promedioHoras / 24,
     desviacionHoras: Math.sqrt(varianza),
@@ -107,7 +115,7 @@ const resumen = computed(() => {
 // El cuello de botella: pedidos que superaron el umbral, del más demorado al
 // menos demorado, para ver primero los casos más graves.
 const cuellosDeBotella = computed(() =>
-  [...pedidosFiltrados.value].filter((p) => !dentroDePlazo(p)).sort((a, b) => b.horas - a.horas),
+  [...pedidosFiltrados.value].filter((p) => aplicaPlazo(p) && !dentroDePlazo(p)).sort((a, b) => b.horas - a.horas),
 );
 
 // --- Desglose por etapa: dónde se va el tiempo, no solo cuánto tarda en total ---
@@ -235,7 +243,7 @@ const columnasEntregados: XlsxColumn<PedidoConTiempo>[] = [
   { key: (p) => Number(p.horas.toFixed(1)), label: "Horas totales", width: 14 },
   { key: (p) => Number(p.dias.toFixed(2)), label: "Días" },
   {
-    key: (p) => (dentroDePlazo(p) ? "Dentro de plazo" : "Fuera de plazo"),
+    key: (p) => (!aplicaPlazo(p) ? "Sin plazo" : dentroDePlazo(p) ? "Dentro de plazo" : "Fuera de plazo"),
     label: `Meta ≤${UMBRAL_HORAS}h`,
     width: 18,
     colorFill: (v) => (v === "Dentro de plazo" ? FILL_GREEN : FILL_RED),
@@ -407,7 +415,8 @@ async function exportarReporte() {
               <TableCell>Según tipo</TableCell>
               <TableCell class="text-muted-foreground" colspan="2">
                 Estándar: {{ UMBRAL_HORAS }}h. Excepciones: Insumo en importación y Exportación 30 días;
-                Compra local 3 días. Los días no cuentan sábados, domingos ni feriados.
+                Compra local 3 días. Recoge en almacén no tiene plazo (depende del cliente) y no cuenta en el %.
+                Los días no cuentan sábados, domingos ni feriados.
               </TableCell>
             </TableRow>
             <TableRow>
@@ -446,6 +455,7 @@ async function exportarReporte() {
             <p class="text-2xl font-semibold">{{ resumen.total }}</p>
             <p class="text-xs text-muted-foreground">
               {{ resumen.dentro }} dentro de plazo · {{ resumen.fuera }} fuera de plazo
+              <span v-if="resumen.sinPlazo > 0"> · {{ resumen.sinPlazo }} sin plazo</span>
             </p>
           </CardContent>
         </Card>
