@@ -413,10 +413,13 @@ async function exportarReporte() {
             <TableRow>
               <TableCell class="font-medium">Plazos por observación</TableCell>
               <TableCell>Según tipo</TableCell>
-              <TableCell class="text-muted-foreground" colspan="2">
-                Estándar: {{ UMBRAL_HORAS }}h. Excepciones: Insumo en importación y Exportación 30 días;
-                Compra local 3 días. Recoge en almacén no tiene plazo (depende del cliente) y no cuenta en el %.
-                Los días no cuentan sábados, domingos ni feriados.
+              <TableCell class="whitespace-normal text-muted-foreground" colspan="2">
+                <ul class="space-y-0.5">
+                  <li>Estándar: {{ UMBRAL_HORAS }}h.</li>
+                  <li>Insumo en importación y Exportación: 30 días. Compra local: 3 días.</li>
+                  <li>Recoge en almacén: sin plazo (depende del cliente), no cuenta en el %.</li>
+                  <li>Los días no cuentan sábados, domingos ni feriados.</li>
+                </ul>
               </TableCell>
             </TableRow>
             <TableRow>
