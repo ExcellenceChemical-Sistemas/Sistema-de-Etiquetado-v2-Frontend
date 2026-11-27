@@ -403,6 +403,14 @@ async function exportarReporte() {
               <TableCell>Mensual</TableCell>
             </TableRow>
             <TableRow>
+              <TableCell class="font-medium">Plazos por observación</TableCell>
+              <TableCell>Según tipo</TableCell>
+              <TableCell class="text-muted-foreground" colspan="2">
+                Estándar: {{ UMBRAL_HORAS }}h. Excepciones: Insumo en importación y Exportación 30 días;
+                Compra local 3 días. Los días no cuentan sábados, domingos ni feriados.
+              </TableCell>
+            </TableRow>
+            <TableRow>
               <TableCell class="font-medium text-muted-foreground">Errores de despacho</TableCell>
               <TableCell class="text-muted-foreground">&lt;5%</TableCell>
               <TableCell class="text-muted-foreground" colspan="2">
@@ -437,14 +445,14 @@ async function exportarReporte() {
           <CardContent>
             <p class="text-2xl font-semibold">{{ resumen.total }}</p>
             <p class="text-xs text-muted-foreground">
-              {{ resumen.dentro }} dentro de {{ UMBRAL_HORAS }}h · {{ resumen.fuera }} fuera de plazo
+              {{ resumen.dentro }} dentro de plazo · {{ resumen.fuera }} fuera de plazo
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle class="text-sm font-medium text-muted-foreground">% dentro de {{ UMBRAL_HORAS }}h</CardTitle>
+            <CardTitle class="text-sm font-medium text-muted-foreground">% dentro de plazo</CardTitle>
             <Clock class="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
