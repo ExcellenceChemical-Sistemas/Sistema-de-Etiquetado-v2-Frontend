@@ -14,9 +14,9 @@ export type CategoriaObservacionPedido = (typeof CATEGORIAS_OBSERVACION_PEDIDO)[
 
 export const CATEGORIA_OBSERVACION_LABEL: Record<CategoriaObservacionPedido, string> = {
   INSUMO_EN_IMPORTACION: 'Insumo en importación',
-  INSUMO_SIN_STOCK: 'Insumo sin stock',
+  INSUMO_SIN_STOCK: 'Compra local',
   RECOGE_EN_ALMACEN: 'Recoge en almacén',
-  IMPORTACION_EXPORTACION: 'Importación / Exportación',
+  IMPORTACION_EXPORTACION: 'Exportación',
   CANCELADO: 'Cancelado',
   OTRO: 'Otro',
 }

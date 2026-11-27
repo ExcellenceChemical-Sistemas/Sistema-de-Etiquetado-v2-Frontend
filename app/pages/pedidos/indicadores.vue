@@ -22,6 +22,18 @@ const { data: pedidos, isPending, isError, refetch } = usePedidosQuery(estadoEnt
 // sin contar sábados, domingos ni feriados).
 const UMBRAL_HORAS = 48;
 
+// Plazo por tipo de observación (en horas corridas laborables, igual que el resto del indicador).
+// Sin observación o con otra categoría, aplica el estándar de 48h.
+const PLAZO_POR_CATEGORIA: Partial<Record<string, number>> = {
+  INSUMO_EN_IMPORTACION: 30 * 24,
+  IMPORTACION_EXPORTACION: 30 * 24,
+  INSUMO_SIN_STOCK: 3 * 24,
+};
+const plazoDe = (p: { categoriaObservacion?: string | null }) =>
+  (p.categoriaObservacion && PLAZO_POR_CATEGORIA[p.categoriaObservacion]) || UMBRAL_HORAS;
+const dentroDePlazo = (p: { horas: number; categoriaObservacion?: string | null }) =>
+  p.horas <= plazoDe(p);
+
 const filtroMes = ref("TODOS");
 const filtroAnio = ref("TODOS");
 
@@ -72,7 +84,7 @@ const pedidosFiltrados = computed(() => {
 const resumen = computed(() => {
   const lista = pedidosFiltrados.value;
   const total = lista.length;
-  const dentro = lista.filter((p) => p.horas <= UMBRAL_HORAS).length;
+  const dentro = lista.filter(dentroDePlazo).length;
   const fuera = total - dentro;
   const promedioHoras = total ? lista.reduce((s, p) => s + p.horas, 0) / total : 0;
   const varianza = total
@@ -95,7 +107,7 @@ const resumen = computed(() => {
 // El cuello de botella: pedidos que superaron el umbral, del más demorado al
 // menos demorado, para ver primero los casos más graves.
 const cuellosDeBotella = computed(() =>
-  [...pedidosFiltrados.value].filter((p) => p.horas > UMBRAL_HORAS).sort((a, b) => b.horas - a.horas),
+  [...pedidosFiltrados.value].filter((p) => !dentroDePlazo(p)).sort((a, b) => b.horas - a.horas),
 );
 
 // --- Desglose por etapa: dónde se va el tiempo, no solo cuánto tarda en total ---
@@ -223,7 +235,7 @@ const columnasEntregados: XlsxColumn<PedidoConTiempo>[] = [
   { key: (p) => Number(p.horas.toFixed(1)), label: "Horas totales", width: 14 },
   { key: (p) => Number(p.dias.toFixed(2)), label: "Días" },
   {
-    key: (p) => (p.horas <= UMBRAL_HORAS ? "Dentro de plazo" : "Fuera de plazo"),
+    key: (p) => (dentroDePlazo(p) ? "Dentro de plazo" : "Fuera de plazo"),
     label: `Meta ≤${UMBRAL_HORAS}h`,
     width: 18,
     colorFill: (v) => (v === "Dentro de plazo" ? FILL_GREEN : FILL_RED),
