@@ -102,6 +102,16 @@ const accesoOk = computed(() => {
   return esPdfIso(archivo.value, carpeta) || puedeDescargarArchivo(archivo.value, carpeta, ruta.value)
 })
 
+/**
+ * Fase 2 del visor: quien ve el PDF sin poder descargarlo tampoco debería
+ * poder imprimirlo ni guardarlo desde el visor. Con puedeDescargar (o esAdmin)
+ * el bloqueo no aporta nada: el archivo lo puede bajar igual.
+ */
+const bloquearVisor = computed(() => {
+  if (!contenido.value || !archivo.value) return true
+  return !puedeDescargarArchivo(archivo.value, contenido.value.carpeta, ruta.value)
+})
+
 // Dos caminos hasta el mismo cartel: el 403 del backend (deep-link, sin
 // archivo) y el chequeo local sobre un archivo que sí llegó.
 const sinAcceso = computed(
@@ -228,7 +238,7 @@ watch(
       >
         <Spinner class="h-6 w-6" />
       </div>
-      <VisorPdf v-else-if="esPdf" :url="url" />
+      <VisorPdf v-else-if="esPdf" :url="url" :bloquear="bloquearVisor" />
       <VisorWord v-else :url="url" />
     </div>
   </div>
