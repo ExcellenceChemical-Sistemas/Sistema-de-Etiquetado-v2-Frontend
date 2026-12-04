@@ -1,15 +1,10 @@
 import { ref, shallowRef, onBeforeUnmount } from "vue";
 import * as pdfjsLib from "pdfjs-dist";
 import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { useBloqueoDocumento } from "./useBloqueoDocumento";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PdfWorker;
 
 export function usePdfViewer() {
-  // Fase 2: bloqueo de impresión/guardado/clic derecho, compartido con el
-  // visor de Word. Ver useBloqueoDocumento para el alcance real de esto.
-  useBloqueoDocumento();
-
   const cargando = ref(false);
   const error = ref<string | null>(null);
   const paginaActual = ref(1);
