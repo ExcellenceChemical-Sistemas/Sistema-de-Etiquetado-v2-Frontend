@@ -53,7 +53,25 @@ export function useCarpetas() {
   const obtenerRuta = (id: number) =>
     api.get<NodoRuta[]>(`/carpetas/${id}/ruta`).then((r) => r.data)
 
-  return { listarRaices, listarContenido, obtenerRuta }
+  /**
+   * Cambio de año (solo esAdmin): crea el árbol de `anio` y copia los
+   * documentos vigentes de la raíz ISO de `anioOrigen` (por defecto anio - 1).
+   * Ver AniosKpisService en el backend para qué se copia y qué no.
+   */
+  const clonarAnio = (anio: number, anioOrigen?: number) =>
+    api
+      .post<ResultadoClonadoAnio>('/carpetas/anios', { anio, anioOrigen })
+      .then((r) => r.data)
+
+  return { listarRaices, listarContenido, obtenerRuta, clonarAnio }
+}
+
+export interface ResultadoClonadoAnio {
+  anio: number
+  anioOrigen: number
+  raizKpisId: number
+  raizIsoId: number
+  documentosCopiados: number
 }
 
 // composables/useCarpetas.ts  (agregar al final del archivo existente)
