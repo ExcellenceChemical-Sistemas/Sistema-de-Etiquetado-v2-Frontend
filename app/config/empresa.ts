@@ -15,4 +15,4 @@ export const EMPRESA = {
 } as const
 
 // Fecha de la última revisión de los textos legales (se muestra en cada página).
-export const ULTIMA_ACTUALIZACION_LEGAL = '25 de septiembre de 2026'
+export const ULTIMA_ACTUALIZACION_LEGAL = '7 de diciembre de 2026'
