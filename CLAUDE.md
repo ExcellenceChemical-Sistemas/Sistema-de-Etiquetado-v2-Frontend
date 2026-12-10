@@ -54,6 +54,9 @@ with a relative `apiBase` the browser's Supabase client points at `<origin>/supa
 `server/routes/supabase/[...ruta].ts`, only `auth/v1` and `storage/v1`), keeping the original `sb-<ref>-auth-token`
 storage key, and `useApi`/`useEtiquetaPublica` rewrite the Supabase URLs the backend returns (signed COA/ficha/archivo
 URLs, avatars) — logic in `utils/supabaseProxy.ts`. In dev (absolute `apiBase`) everything talks to Supabase directly.
+The password-recovery email must not link to `*.supabase.co` either: Supabase's "Reset Password" template uses
+`<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">`, and `/restablecer-password` exchanges it with
+`useAuth().verificarEnlaceRecuperacion` (`verifyOtp`). Old `#access_token` links are still picked up by supabase-js.
 
 `apiBase` already ends in `/api`, so every call in a composable is written without it
 (`api.get('/productos')`). Read config only via `useRuntimeConfig().public`.

@@ -61,6 +61,18 @@ export function useAuth() {
     if (error) throw error;
   };
 
+  // Enlace del correo de recuperación con token_hash (plantilla "Reset Password" de Supabase,
+  // ver CLAUDE.md): el enlace abre directo esta app y el token se canjea acá por una sesión,
+  // pasando por el Worker. El enlace por defecto ({{ .ConfirmationURL }}) iba a *.supabase.co,
+  // que desde algunas redes de Perú no carga.
+  const verificarEnlaceRecuperacion = async (tokenHash: string) => {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "recovery",
+    });
+    if (error) throw error;
+  };
+
   const actualizarPassword = async (nuevaPassword: string) => {
     const { error } = await supabase.auth.updateUser({
       password: nuevaPassword,
@@ -92,6 +104,7 @@ export function useAuth() {
     logout,
     solicitarResetPassword,
     actualizarPassword,
+    verificarEnlaceRecuperacion,
     cambiarPassword,
   };
 }
