@@ -33,3 +33,6 @@ coverage/
 
 # Directorio suelto de un comando mal tipeado (solo contiene un node_modules vacío)
 4000/
+
+# Generado por el build de Nitro para Workers
+.wrangler
