@@ -7,6 +7,10 @@
   // estáticos. Las variables NUXT_PUBLIC_* se siguen leyendo en tiempo de BUILD.
   "name": "gestion",
   "compatibility_date": "2026-08-20",
+  // Lo exige `npx wrangler preview` (Previews, beta), que es el comando que Cloudflare corre para
+  // las ramas que no son main. Sin este bloque, el build de cada PR falla en "Deploying". Vacío
+  // alcanza: la config de la vista previa se hereda de la de producción.
+  "previews": {},
   "assets": {
     "directory": "./.output/public",
     // El enrutamiento vive en el cliente (vue-router); cualquier ruta que no matchee un archivo
