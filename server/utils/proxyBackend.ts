@@ -48,3 +48,20 @@ export function cabecerasRespuesta(origen: Headers): Headers {
   })
   return salida
 }
+
+/** Prefijo con el que el navegador llama a Supabase a través del Worker (server/routes/supabase/). */
+export const PREFIJO_SUPABASE = '/supabase'
+
+/**
+ * Solo se reenvía lo que el navegador usa: inicio de sesión (auth) y archivos con URL firmada o
+ * pública (storage). El resto de Supabase (rest, realtime...) no pasa, para no abrir un proxy general.
+ */
+const RUTAS_SUPABASE_PERMITIDAS = ['/auth/v1/', '/storage/v1/']
+
+/** URL de Supabase a la que va /supabase/<ruta>, o null si esa ruta no se reenvía. */
+export function urlSupabase(supabaseUrl: string, pathname: string, search: string): string | null {
+  if (!pathname.startsWith(`${PREFIJO_SUPABASE}/`)) return null
+  const ruta = pathname.slice(PREFIJO_SUPABASE.length)
+  if (!RUTAS_SUPABASE_PERMITIDAS.some((p) => ruta.startsWith(p))) return null
+  return `${supabaseUrl.replace(/\/+$/, '')}${ruta}${search}`
+}

@@ -49,6 +49,11 @@ production sets `NUXT_PUBLIC_API_BASE=/api` and the Cloudflare Worker forwards `
 Worker runtime vars: `NUXT_BACKEND_URL` (Render URL without `/api`, defaults to production) and the secret
 `NUXT_PROXY_TOKEN` (= backend `PROXY_TOKEN`, so the backend's rate limit trusts the real client IP the proxy sends).
 The print agent's `BACKEND_URL` points at `https://<frontend>/api` too.
+Supabase too: some Peruvian networks reset connections to `*.supabase.co` when the browser doesn't use secure DNS, so
+with a relative `apiBase` the browser's Supabase client points at `<origin>/supabase` (Worker route
+`server/routes/supabase/[...ruta].ts`, only `auth/v1` and `storage/v1`), keeping the original `sb-<ref>-auth-token`
+storage key, and `useApi`/`useEtiquetaPublica` rewrite the Supabase URLs the backend returns (signed COA/ficha/archivo
+URLs, avatars) — logic in `utils/supabaseProxy.ts`. In dev (absolute `apiBase`) everything talks to Supabase directly.
 
 `apiBase` already ends in `/api`, so every call in a composable is written without it
 (`api.get('/productos')`). Read config only via `useRuntimeConfig().public`.

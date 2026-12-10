@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabecerasPedido, cabecerasRespuesta, urlDestino } from './proxyBackend'
+import { cabecerasPedido, cabecerasRespuesta, urlDestino, urlSupabase } from './proxyBackend'
 
 describe('urlDestino', () => {
   it('pega la ruta y la query al backend sin duplicar barras', () => {
@@ -48,5 +48,22 @@ describe('cabecerasRespuesta', () => {
     expect(h.get('content-type')).toBe('application/pdf')
     expect(h.get('content-encoding')).toBeNull()
     expect(h.get('content-length')).toBeNull()
+  })
+})
+
+describe('urlSupabase', () => {
+  const S = 'https://abc.supabase.co/'
+  it('reenvía auth y storage quitando el prefijo /supabase', () => {
+    expect(urlSupabase(S, '/supabase/auth/v1/token', '?grant_type=password')).toBe(
+      'https://abc.supabase.co/auth/v1/token?grant_type=password',
+    )
+    expect(urlSupabase(S, '/supabase/storage/v1/object/sign/coa/a.pdf', '?token=t')).toBe(
+      'https://abc.supabase.co/storage/v1/object/sign/coa/a.pdf?token=t',
+    )
+  })
+  it('no reenvía el resto de Supabase', () => {
+    expect(urlSupabase(S, '/supabase/rest/v1/Usuario', '')).toBeNull()
+    expect(urlSupabase(S, '/supabase/auth/v1', '')).toBeNull()
+    expect(urlSupabase(S, '/api/salud', '')).toBeNull()
   })
 })

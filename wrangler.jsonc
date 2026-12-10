@@ -2,8 +2,9 @@
   // SPA estático en Cloudflare Workers + un Worker mínimo de Nitro. En Workers Builds, Nitro genera
   // .output/server/wrangler.json (este archivo + "main") y es ese el que se despliega.
   //
-  // El Worker solo atiende /api/**: reenvía al backend de Render (server/routes/api/[...ruta].ts),
-  // porque desde Perú no se llega a onrender.com y a Cloudflare sí. Todo lo demás son archivos
+  // El Worker solo atiende /api/** (reenvía al backend de Render, server/routes/api/[...ruta].ts) y
+  // /supabase/** (login y archivos, server/routes/supabase/[...ruta].ts), porque desde Perú no
+  // siempre se llega a onrender.com ni a supabase.co, y a Cloudflare sí. Todo lo demás son archivos
   // estáticos. Las variables NUXT_PUBLIC_* se siguen leyendo en tiempo de BUILD.
   "name": "gestion",
   "compatibility_date": "2026-08-20",
@@ -16,7 +17,8 @@
     // El enrutamiento vive en el cliente (vue-router); cualquier ruta que no matchee un archivo
     // real (ej. /productos al refrescar) tiene que devolver el index.html del SPA, no un 404.
     "not_found_handling": "single-page-application",
-    // /api/** va siempre al Worker (el reenvío a Render), nunca al index.html del SPA.
-    "run_worker_first": ["/api/*"]
+    // /api/** (reenvío a Render) y /supabase/** (login y archivos de Supabase) van siempre al
+    // Worker, nunca al index.html del SPA.
+    "run_worker_first": ["/api/*", "/supabase/*"]
   }
 }
