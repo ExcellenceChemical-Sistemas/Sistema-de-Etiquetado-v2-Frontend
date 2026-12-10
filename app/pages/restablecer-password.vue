@@ -8,8 +8,29 @@ const confirmarPassword = ref("");
 const error = ref("");
 const listo = ref(false);
 const cargando = ref(false);
-const { actualizarPassword } = useAuth();
+const { actualizarPassword, verificarEnlaceRecuperacion } = useAuth();
 const router = useRouter();
+const route = useRoute();
+
+// El correo trae ?token_hash=...&type=recovery: se canjea por una sesión antes de mostrar el
+// formulario. Los enlaces viejos (#access_token=..., de antes de cambiar la plantilla) los sigue
+// tomando supabase-js solo, así que sin token_hash no se hace nada.
+const verificando = ref(false);
+const enlaceInvalido = ref(false);
+onMounted(async () => {
+  const tokenHash = route.query.token_hash;
+  if (typeof tokenHash !== "string" || !tokenHash) return;
+  verificando.value = true;
+  try {
+    await verificarEnlaceRecuperacion(tokenHash);
+  } catch {
+    enlaceInvalido.value = true;
+  } finally {
+    verificando.value = false;
+    // El token es de un solo uso: no se deja en la barra ni en el historial.
+    await router.replace({ path: route.path });
+  }
+});
 
 const onSubmit = async () => {
   error.value = "";
@@ -45,7 +66,24 @@ const onSubmit = async () => {
       >
     </CardHeader>
     <CardContent>
-      <div v-if="listo" class="text-sm text-muted-foreground">
+      <div v-if="verificando" class="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner class="size-4" />
+        Verificando el enlace...
+      </div>
+
+      <div v-else-if="enlaceInvalido" class="space-y-3 text-sm">
+        <p class="text-destructive">
+          El enlace venció o ya se usó. Pedí uno nuevo y abrilo apenas te llegue.
+        </p>
+        <NuxtLink
+          to="/olvide-password"
+          class="underline underline-offset-4 hover:text-foreground"
+        >
+          Pedir un enlace nuevo
+        </NuxtLink>
+      </div>
+
+      <div v-else-if="listo" class="text-sm text-muted-foreground">
         Contraseña actualizada. Redirigiendo al login...
       </div>
 
