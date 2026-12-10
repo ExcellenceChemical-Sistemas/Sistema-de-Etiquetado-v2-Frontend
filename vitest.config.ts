@@ -9,6 +9,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['app/**/*.spec.ts'],
+    include: ['app/**/*.spec.ts', 'server/**/*.spec.ts'],
   },
 })
