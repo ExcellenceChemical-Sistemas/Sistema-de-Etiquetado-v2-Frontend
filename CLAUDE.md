@@ -43,6 +43,13 @@ NUXT_PUBLIC_SUPABASE_URL=
 NUXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
+**Production goes through a `/api` proxy.** From Peru (fixed and mobile carriers) `onrender.com` is unreachable, so
+production sets `NUXT_PUBLIC_API_BASE=/api` and the Cloudflare Worker forwards `/api/**` to Render
+(`server/routes/api/[...ruta].ts`, logic + tests in `server/utils/proxyBackend.ts`; `run_worker_first` in `wrangler.jsonc`).
+Worker runtime vars: `NUXT_BACKEND_URL` (Render URL without `/api`, defaults to production) and the secret
+`NUXT_PROXY_TOKEN` (= backend `PROXY_TOKEN`, so the backend's rate limit trusts the real client IP the proxy sends).
+The print agent's `BACKEND_URL` points at `https://<frontend>/api` too.
+
 `apiBase` already ends in `/api`, so every call in a composable is written without it
 (`api.get('/productos')`). Read config only via `useRuntimeConfig().public`.
 
