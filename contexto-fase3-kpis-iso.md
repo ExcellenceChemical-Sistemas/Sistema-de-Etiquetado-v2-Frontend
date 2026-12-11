@@ -67,11 +67,19 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
    la regla vive en `useBloqueoDocumento`. Es un disuasivo: la URL firmada sigue visible en
    DevTools → Network. Cerrarlo de verdad (URLs de vida muy corta o servir los bytes desde un
    endpoint propio) es trabajo de backend, no planificado.
-3. **Endpoint de transferencia/clonado de documentos al crear un año nuevo** (ej. 2027) — el
-   seed del árbol de carpetas ya es idempotente y toma el año de una constante, así que está
-   listo para reusarse, pero el endpoint de clonado en sí no está escrito.
-4. **Naming exacto de las subcarpetas trimestrales/semestrales** — sigue como placeholder en el
-   seed, pendiente de confirmar con Alice.
+3. ~~Endpoint de clonado al crear un año nuevo~~ — **hecho** (2026-12-04):
+   `POST /carpetas/anios` `{ anio, anioOrigen? }` (solo `esAdmin`; `anioOrigen` por defecto
+   `anio - 1`), botón "Crear año" en `/kpis` para admin. Crea el árbol completo del año
+   (definido una sola vez en `src/carpetas/estructura-anual.ts`, que ahora usa también el seed)
+   y hace **copia física** en Storage de los archivos de la raíz de `ISO-SGC-<origen>` (los
+   documentos vigentes), conservando nombre, tipo, `subidoPorId` y `fechaSubida`. **No** copia
+   los RI/DS de KPIs (cada año arranca su medición vacía) ni el contenido de Obsoleto (queda
+   como historial de su año). 409 si el año ya existe (aunque sea una sola raíz), 404 si no
+   existe la raíz ISO de origen; si una copia falla a la mitad se deshace lo creado.
+4. **Naming exacto de las subcarpetas trimestrales/semestrales** — sigue como placeholder
+   (`TRIMESTRES`/`SEMESTRES` en `estructura-anual.ts`), pendiente de confirmar con Alice. Ojo:
+   el clonado de año usa esos mismos nombres, así que conviene confirmarlos **antes** de crear
+   2027; cambiarlos después no renombra las carpetas ya creadas.
 
 Ninguno de los pendientes bloquea el uso normal del módulo (permisos, subir/ver/descargar/eliminar ya
 funcionan) — son mejoras o decisiones de producto todavía abiertas.
