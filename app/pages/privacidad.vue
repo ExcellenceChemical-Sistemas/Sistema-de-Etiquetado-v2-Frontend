@@ -72,7 +72,7 @@ useHead({ title: 'Política de privacidad — Excellence Chemical' })
     <ul>
       <li>Supabase: autenticación, base de datos y almacenamiento de archivos.</li>
       <li>Render: servidor donde funciona la API del sistema.</li>
-      <li>Vercel: alojamiento de la aplicación web.</li>
+      <li>Cloudflare: alojamiento de la aplicación web; también reenvía al servidor y a Supabase el tráfico del sistema (inicio de sesión, datos y archivos), sin guardarlo.</li>
       <li>Backblaze (B2): guarda las copias de respaldo cifradas de la base de datos y de los archivos.</li>
       <li>GitHub: ejecuta el proceso automático que hace esas copias; los datos pasan por ahí al copiarse, pero no se guardan.</li>
     </ul>
