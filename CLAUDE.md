@@ -43,6 +43,21 @@ NUXT_PUBLIC_SUPABASE_URL=
 NUXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
+**Production goes through a `/api` proxy.** From Peru (fixed and mobile carriers) `onrender.com` is unreachable, so
+production sets `NUXT_PUBLIC_API_BASE=/api` and the Cloudflare Worker forwards `/api/**` to Render
+(`server/routes/api/[...ruta].ts`, logic + tests in `server/utils/proxyBackend.ts`; `run_worker_first` in `wrangler.jsonc`).
+Worker runtime vars: `NUXT_BACKEND_URL` (Render URL without `/api`, defaults to production) and the secret
+`NUXT_PROXY_TOKEN` (= backend `PROXY_TOKEN`, so the backend's rate limit trusts the real client IP the proxy sends).
+The print agent's `BACKEND_URL` points at `https://<frontend>/api` too.
+Supabase too: some Peruvian networks reset connections to `*.supabase.co` when the browser doesn't use secure DNS, so
+with a relative `apiBase` the browser's Supabase client points at `<origin>/supabase` (Worker route
+`server/routes/supabase/[...ruta].ts`, only `auth/v1` and `storage/v1`), keeping the original `sb-<ref>-auth-token`
+storage key, and `useApi`/`useEtiquetaPublica` rewrite the Supabase URLs the backend returns (signed COA/ficha/archivo
+URLs, avatars) — logic in `utils/supabaseProxy.ts`. In dev (absolute `apiBase`) everything talks to Supabase directly.
+The password-recovery email must not link to `*.supabase.co` either: Supabase's "Reset Password" template uses
+`<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">`, and `/restablecer-password` exchanges it with
+`useAuth().verificarEnlaceRecuperacion` (`verifyOtp`). Old `#access_token` links are still picked up by supabase-js.
+
 `apiBase` already ends in `/api`, so every call in a composable is written without it
 (`api.get('/productos')`). Read config only via `useRuntimeConfig().public`.
 

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { toast } from 'vue-sonner'
+import { reescribirUrlsSupabase, usaProxySupabase } from '~/utils/supabaseProxy'
 
 let instance: ReturnType<typeof axios.create> | null = null
 
@@ -15,8 +16,15 @@ export function useApi() {
     // cualquier endpoint: se cierra la sesión al instante, sin esperar a que
     // la persona recargue. Con `cerrandoSesion` se evita repetirlo cuando
     // varios requests en vuelo fallan a la vez.
+    // En producción las URLs de Supabase que manda el backend (COA, fichas, archivos, avatares)
+    // se cambian por <este dominio>/supabase/..., porque *.supabase.co no carga desde algunas redes.
+    const supabaseUrl = config.public.supabaseUrl as string | undefined
+    const reescribir = supabaseUrl && usaProxySupabase(config.public.apiBase as string)
     let cerrandoSesion = false
-    instance.interceptors.response.use(undefined, async (error) => {
+    instance.interceptors.response.use((respuesta) => {
+      if (reescribir) respuesta.data = reescribirUrlsSupabase(respuesta.data, supabaseUrl, window.location.origin)
+      return respuesta
+    }, async (error) => {
       // Segundo factor: el backend lo exige aunque el frontend no lo haya pedido
       // (sesión de otra pestaña, factor activado desde otro dispositivo...).
       const codigo403 = error?.response?.status === 403 ? error.response.data?.code : undefined
