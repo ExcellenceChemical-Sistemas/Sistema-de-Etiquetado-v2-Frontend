@@ -15,6 +15,10 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
   runtimeConfig: {
+    // Solo del servidor (Worker de Cloudflare): destino y secreto del reenvío de /api
+    // (server/routes/api/[...ruta].ts). Se pisan en ejecución con NUXT_BACKEND_URL / NUXT_PROXY_TOKEN.
+    backendUrl: "https://chemical-backend-fk8r.onrender.com",
+    proxyToken: "",
     public: {
       apiBase: process.env.NUXT_PUBLIC_API_BASE || "http://localhost:3000",
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
