@@ -61,12 +61,17 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
 
 1. **Visor propio de Word/Excel/PowerPoint vs. solo descarga** — sigue sin confirmación de
    Alice. Bloquea cualquier trabajo de visor más allá del de PDF (que ya existe, fase 1).
-2. **Fase 2 del visor de PDF**: bloquear clic derecho / Ctrl+P / Ctrl+S en el visor ya existente.
+2. ~~Fase 2 del visor de PDF~~ — **hecha** (2026-12-04, frontend): `VisorPdf.vue` bloquea clic
+   derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión desde el menú del navegador (`print:hidden`)
+   solo para quien tiene `puedeVer` sin `puedeDescargar` (quien puede descargar no se bloquea);
+   la regla vive en `useBloqueoDocumento`. Es un disuasivo: la URL firmada sigue visible en
+   DevTools → Network. Cerrarlo de verdad (URLs de vida muy corta o servir los bytes desde un
+   endpoint propio) es trabajo de backend, no planificado.
 3. **Endpoint de transferencia/clonado de documentos al crear un año nuevo** (ej. 2027) — el
    seed del árbol de carpetas ya es idempotente y toma el año de una constante, así que está
    listo para reusarse, pero el endpoint de clonado en sí no está escrito.
 4. **Naming exacto de las subcarpetas trimestrales/semestrales** — sigue como placeholder en el
    seed, pendiente de confirmar con Alice.
 
-Ninguno de los 4 bloquea el uso normal del módulo (permisos, subir/ver/descargar/eliminar ya
+Ninguno de los pendientes bloquea el uso normal del módulo (permisos, subir/ver/descargar/eliminar ya
 funcionan) — son mejoras o decisiones de producto todavía abiertas.
