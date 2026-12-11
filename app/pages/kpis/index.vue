@@ -2,9 +2,10 @@
 <script setup lang="ts">
 import { FolderKanban, ChevronRight } from "@lucide/vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
+import NuevoAnioDialog from '~/components/kpis/NuevoAnioDialog.vue'
 
 const { listarRaices } = useCarpetas()
-const { cargar: cargarUsuarioActual } = useUsuarioActual()
+const { cargar: cargarUsuarioActual, esAdmin } = useUsuarioActual()
 const { puedeVerCarpeta } = useAccesoKpisIso()
 
 const raices = ref<Awaited<ReturnType<typeof listarRaices>>>([])
@@ -17,6 +18,10 @@ onMounted(async () => {
   cargando.value = false
 })
 
+async function recargarRaices() {
+  raices.value = await listarRaices()
+}
+
 /**
  * GET /carpetas/raiz devuelve las dos raíces (KPIs e ISO) a todo el mundo;
  * acá se muestran solo las que el usuario puede abrir, igual que
@@ -27,11 +32,15 @@ const raicesVisibles = computed(() => raices.value.filter((r) => puedeVerCarpeta
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-4 p-4 lg:p-6">
-    <div class="shrink-0">
-      <h1 class="text-2xl font-semibold">KPIs y Documentación ISO</h1>
-      <p class="text-sm text-muted-foreground">
-        Indicadores por proceso y documentación del sistema de gestión
-      </p>
+    <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold">KPIs y Documentación ISO</h1>
+        <p class="text-sm text-muted-foreground">
+          Indicadores por proceso y documentación del sistema de gestión
+        </p>
+      </div>
+      <!-- Solo esAdmin: crea contenido en todo el módulo (esAdminKpis no alcanza) -->
+      <NuevoAnioDialog v-if="esAdmin && !cargando" :raices="raices" @creado="recargarRaices" />
     </div>
 
     <div v-if="cargando" class="grid grid-cols-1 gap-4 sm:grid-cols-2">

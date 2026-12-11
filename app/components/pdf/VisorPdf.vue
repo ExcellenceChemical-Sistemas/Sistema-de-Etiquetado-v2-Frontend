@@ -2,12 +2,27 @@
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "@lucide/vue";
 import { usePdfViewer } from "~/composables/usePdfViewer";
+import { useBloqueoDocumento } from "~/composables/useBloqueoDocumento";
 import Spinner from "~/components/ui/Spinner.vue";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
-const props = defineProps<{
-  url: string | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    url: string | null;
+    /**
+     * Fase 2: bloquea clic derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión
+     * desde el menú del navegador. La página lo prende para quien tiene "ver"
+     * sin "descargar". Default `true` a propósito: un uso nuevo que se olvide
+     * de pasarlo queda protegido, no expuesto.
+     */
+    bloquear?: boolean;
+  }>(),
+  { bloquear: true },
+);
+
+// Antes vivía dentro de usePdfViewer y bloqueaba a todos por igual; acá
+// puede depender del permiso. Getter, para seguir el prop si cambia.
+useBloqueoDocumento(() => props.bloquear);
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const contenedorEl = ref<HTMLElement | null>(null);
@@ -56,9 +71,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- select-none: acompaña al bloqueo de atajos de usePdfViewer, para que el
-       contenido tampoco se pueda seleccionar y copiar -->
-  <div class="flex h-full w-full select-none flex-col">
+  <!-- select-none: acompaña al bloqueo de atajos, para que el contenido
+       tampoco se pueda seleccionar y copiar.
+       print:hidden: Ctrl+P ya está bloqueado, pero "Imprimir" desde el menú
+       del navegador no se puede interceptar; con esto esa impresión sale sin
+       el documento. -->
+  <p v-if="bloquear" class="hidden text-sm print:block">
+    Este documento no está disponible para imprimir.
+  </p>
+  <div class="flex h-full w-full select-none flex-col" :class="{ 'print:hidden': bloquear }">
     <div class="flex shrink-0 items-center justify-center gap-2 border-b border-border pb-2">
       <Button variant="ghost" size="icon" aria-label="Página anterior" title="Página anterior" :disabled="paginaActual <= 1" @click="anterior">
         <ChevronLeft class="h-4 w-4" />
