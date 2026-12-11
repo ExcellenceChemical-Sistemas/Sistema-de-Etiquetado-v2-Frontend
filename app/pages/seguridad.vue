@@ -35,7 +35,7 @@ useHead({ title: 'Política de seguridad — Excellence Chemical' })
       <li>La base de datos solo se consulta desde el servidor del sistema, con la seguridad a nivel de fila activada.</li>
       <li>Los archivos subidos (PDF, documentos) se validan por tipo y por su contenido real, con un tamaño máximo.</li>
       <li>Los archivos se abren con enlaces temporales que caducan a los pocos minutos.</li>
-      <li>Se hacen copias de respaldo periódicas de la base de datos.</li>
+      <li>Todos los días se hace una copia de respaldo de la base de datos y de los archivos, en un proveedor distinto del sistema, cifrada y con acceso restringido. Antes de guardarla se verifica que la copia se pueda leer.</li>
     </ul>
 
     <h2>4. Páginas y enlaces públicos</h2>

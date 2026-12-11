@@ -72,7 +72,9 @@ useHead({ title: 'Política de privacidad — Excellence Chemical' })
     <ul>
       <li>Supabase: autenticación, base de datos y almacenamiento de archivos.</li>
       <li>Render: servidor donde funciona la API del sistema.</li>
-      <li>Vercel: alojamiento de la aplicación web.</li>
+      <li>Cloudflare: alojamiento de la aplicación web; también reenvía al servidor y a Supabase el tráfico del sistema (inicio de sesión, datos y archivos), sin guardarlo.</li>
+      <li>Backblaze (B2): guarda las copias de respaldo cifradas de la base de datos y de los archivos.</li>
+      <li>GitHub: ejecuta el proceso automático que hace esas copias; los datos pasan por ahí al copiarse, pero no se guardan.</li>
     </ul>
     <p>
       Estos proveedores pueden tener sus servidores fuera del Perú, incluidos los Estados Unidos, por lo
@@ -86,7 +88,7 @@ useHead({ title: 'Política de privacidad — Excellence Chemical' })
       <li>Clientes y pedidos: mientras dure la relación comercial y durante los plazos que exijan las normas aplicables.</li>
       <li>Enlace de seguimiento de un pedido: deja de abrirse un tiempo después de la entrega (90 días por defecto).</li>
       <li>Imágenes de etiquetas enviadas a imprimir: se eliminan automáticamente a los pocos días.</li>
-      <li>Hacemos copias de respaldo periódicas de la base de datos; contienen los mismos datos que el sistema.</li>
+      <li>Hacemos una copia de respaldo diaria de la base de datos y de los archivos; contiene los mismos datos que el sistema. Las copias de la base se conservan hasta 12 meses y las versiones anteriores de los archivos, 90 días.</li>
     </ul>
 
     <h2>7. Tus derechos</h2>
