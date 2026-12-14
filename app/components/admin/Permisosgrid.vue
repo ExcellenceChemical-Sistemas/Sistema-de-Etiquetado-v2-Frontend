@@ -53,7 +53,7 @@ function cambiar(recurso: Recurso, key: Accion, valor: boolean) {
   <div class="scroll-tema w-full min-w-0 rounded-lg border bg-card overflow-x-auto">
     <div class="min-w-max">
       <div
-        class="grid grid-cols-[1fr_repeat(4,72px)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(4,6rem)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
       >
         <span
           class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
@@ -71,7 +71,7 @@ function cambiar(recurso: Recurso, key: Accion, valor: boolean) {
       <div
         v-for="recurso in RECURSOS"
         :key="recurso"
-        class="grid grid-cols-[1fr_repeat(4,72px)] items-center gap-2 px-5 py-3 border-b last:border-b-0"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(4,6rem)] items-center gap-2 px-5 py-3 border-b last:border-b-0"
       >
         <span class="text-sm font-medium">{{ RECURSO_LABEL[recurso] }}</span>
         <div v-for="a in ACCIONES" :key="a.key" class="flex justify-center">

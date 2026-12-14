@@ -238,6 +238,29 @@ export function poblarAccesosKpisIsoState(
     : { ...accionesVacias(), gestionaObsoleto: false }
 }
 
+/** true si están marcados los 5 permisos de cada proceso, los 5 de ISO y Obsoleto. */
+export function accesosKpisIsoCompletos(state: AccesosKpisIsoState): boolean {
+  const completo = (acciones: AccesoDocumentoAcciones) => ACCIONES_DOCUMENTO.every(({ key }) => acciones[key])
+  return (
+    PROCESOS_INDICADOR.every((p) => completo(state.indicador[p])) &&
+    completo(state.iso) &&
+    state.iso.gestionaObsoleto
+  )
+}
+
+/**
+ * Marca (o desmarca) de una vez todos los accesos de KPIs/ISO: los 5 permisos
+ * de cada proceso, los 5 de ISO y Obsoleto. Modifica el estado en el lugar
+ * porque el diálogo lo tiene en un `reactive`.
+ */
+export function marcarTodosAccesosKpisIso(state: AccesosKpisIsoState, valor: boolean) {
+  for (const proceso of PROCESOS_INDICADOR) {
+    for (const { key } of ACCIONES_DOCUMENTO) state.indicador[proceso][key] = valor
+  }
+  for (const { key } of ACCIONES_DOCUMENTO) state.iso[key] = valor
+  state.iso.gestionaObsoleto = valor
+}
+
 /**
  * Convierte el estado al DTO del backend. Los procesos sin ningún flag activo
  * no se mandan (el backend borra la fila), y accesoIso va en null cuando no

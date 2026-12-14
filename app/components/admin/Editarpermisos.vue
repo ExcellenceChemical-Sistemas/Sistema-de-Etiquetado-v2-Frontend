@@ -286,7 +286,7 @@ async function guardar() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-xl p-0 gap-0">
+    <DialogContent class="sm:max-w-4xl p-0 gap-0">
       <DialogHeader class="px-6 pt-6 pb-4">
         <DialogTitle>{{ usuario?.nombre ?? "Usuario" }}</DialogTitle>
         <DialogDescription>
@@ -298,7 +298,7 @@ async function guardar() {
         </DialogDescription>
       </DialogHeader>
 
-      <ScrollArea class="max-h-[55vh] min-w-0 px-6">
+      <ScrollArea class="max-h-[70vh] min-w-0 px-6">
         <div class="space-y-4 pb-6">
           <div
             v-if="usuario?.esAdmin"

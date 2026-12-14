@@ -86,7 +86,7 @@ async function guardar() {
 
 <template>
   <Dialog v-model:open="open" @update:open="(v) => !v && resetForm()">
-    <DialogContent class="sm:max-w-xl p-0 gap-0">
+    <DialogContent class="sm:max-w-3xl p-0 gap-0">
       <DialogHeader class="px-6 pt-6 pb-4">
         <DialogTitle>Nuevo usuario</DialogTitle>
         <DialogDescription>
