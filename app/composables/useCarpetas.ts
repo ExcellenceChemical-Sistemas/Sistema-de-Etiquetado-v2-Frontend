@@ -94,5 +94,14 @@ export function useArchivos() {
   const obtenerUrl = (archivoId: number) =>
     api.get<{ url: string }>(`/archivos/${archivoId}/url`).then((r) => r.data.url)
 
-  return { subir, eliminar, obtenerUrl }
+  /**
+   * PowerPoint convertido a PDF por el backend. La primera vez que se abre una
+   * presentación la convierte LibreOffice y puede tardar; las siguientes, no.
+   */
+  const obtenerUrlVistaPdf = (archivoId: number) =>
+    api
+      .get<{ url: string }>(`/archivos/${archivoId}/vista-pdf`, { timeout: 180_000 })
+      .then((r) => r.data.url)
+
+  return { subir, eliminar, obtenerUrl, obtenerUrlVistaPdf }
 }

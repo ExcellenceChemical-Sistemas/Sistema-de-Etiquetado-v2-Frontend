@@ -190,6 +190,12 @@ the ausencia check.
 (`pdfjs-dist/build/pdf.worker.min.mjs?url`) — see `composables/usePdfViewer.ts`, rendered by
 `components/pdf/VisorPdf.vue`. It cancels the in-flight `renderTask` before each re-render and
 swallows `RenderingCancelledException`.
+Word (.docx) uses `components/documentos/VisorWord.vue` (`docx-preview`) and Excel (.xlsx) uses
+`VisorExcel.vue` (ExcelJS, imported lazily; the sheet → table conversion is `utils/hojaExcel.ts`, with tests).
+PowerPoint (.pptx/.ppt) goes through `VisorPdf.vue` too: the backend converts it with LibreOffice
+(`GET /archivos/:id/vista-pdf`, `obtenerUrlVistaPdf` in `useCarpetas.ts`; the first open can take a while).
+Which viewer applies is decided by `utils/visorDocumento.ts` (type + extension): old Word/Excel (.doc/.xls) have no
+viewer and are downloaded.
 
 **Excel export** is `useXlsxExport` in `composables/useCsvExport.ts` (ExcelJS, despite the
 filename): generic `XlsxColumn<T>[]` with a `key` that may be a field name or an accessor

@@ -5,6 +5,7 @@ import Spinner from "~/components/ui/Spinner.vue";
 import { useApi } from "~/composables/useApi";
 import { useUsuarioActual } from "~/composables/useUsuarioActual";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Dialog,
@@ -122,6 +123,38 @@ async function alternarActivo() {
     toast.error(e?.response?.data?.message ?? "No se pudo cambiar el estado del usuario");
   } finally {
     cambiandoActivo.value = false;
+  }
+}
+
+// Rol "Admin de KPIs": puede asignar accesos de KPIs/ISO a otros (no le da
+// acceso propio al contenido). Lo da o lo quita solo el admin general
+// (PATCH /usuarios/:id/rol-kpis es de EsAdminGuard) y se guarda al marcarlo,
+// aparte de "Guardar permisos", igual que Desactivar.
+const puedeCambiarRolKpis = computed(() => soyAdmin.value && !!props.usuario && !props.usuario.esAdmin);
+const esAdminKpisLocal = ref(false);
+watch(
+  () => props.usuario,
+  (u) => {
+    esAdminKpisLocal.value = u?.esAdminKpis === true;
+  },
+  { immediate: true },
+);
+const cambiandoRolKpis = ref(false);
+
+async function cambiarRolKpis(valor: boolean) {
+  if (!props.usuario) return;
+  cambiandoRolKpis.value = true;
+  try {
+    const api = useApi();
+    await api.patch(`/usuarios/${props.usuario.id}/rol-kpis`, { esAdminKpis: valor });
+    esAdminKpisLocal.value = valor;
+    toast.success(valor ? "Ahora es Admin de KPIs" : "Ya no es Admin de KPIs");
+    // la respuesta trae solo el rol: se completa la fila que ya tiene la lista
+    emit("actualizado", { ...props.usuario, esAdminKpis: valor });
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? "No se pudo cambiar el rol");
+  } finally {
+    cambiandoRolKpis.value = false;
   }
 }
 
@@ -288,6 +321,24 @@ async function guardar() {
             <p class="text-sm font-medium">
               Accesos a KPIs / Documentación ISO
             </p>
+            <label
+              v-if="puedeCambiarRolKpis"
+              class="flex items-start gap-3 rounded-md border px-4 py-3 text-sm"
+            >
+              <Checkbox
+                class="mt-0.5"
+                :model-value="esAdminKpisLocal"
+                :disabled="cambiandoRolKpis"
+                @update:model-value="(v) => cambiarRolKpis(v === true)"
+              />
+              <span>
+                <span class="font-medium">Admin de KPIs</span>
+                <span class="block text-xs text-muted-foreground">
+                  Puede asignar estos accesos a los demás usuarios. No le da acceso propio a los
+                  documentos: eso se marca abajo. Se guarda al marcarlo.
+                </span>
+              </span>
+            </label>
             <div
               v-if="cargandoAccesos"
               class="flex items-center gap-3 rounded-md border bg-muted/30 px-5 py-4 text-sm text-muted-foreground"
