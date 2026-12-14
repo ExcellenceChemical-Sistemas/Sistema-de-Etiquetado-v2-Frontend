@@ -41,6 +41,9 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   `puedeEditar=true`.
 - Ninguna acción de eliminar procede si `puedeVerArchivo()` da `false` para ese archivo (se
   chequea visibilidad antes que la regla dura de PDF y antes del flag `puedeEliminar`).
+- Solo se suben documentos en carpetas que los guardan: en KPIs, RI y DS; en ISO, la raíz del año
+  y Obsoleto (`carpetaAceptaDocumentos`, `estructura-anual.ts`; el frontend la espeja y ni muestra
+  "Subir documento" en el año, INDICADORES, los procesos ni los períodos).
 - `gestionaObsoleto` sigue siendo un único flag que acopla ver+editar la carpeta Obsoleto — no
   se desglosó en los 5 booleanos porque es de uso poco frecuente.
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
