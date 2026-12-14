@@ -15,6 +15,7 @@ import Spinner from "~/components/ui/Spinner.vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import type { Archivo, NodoRuta, TipoArchivoDocumento } from '~/composables/useCarpetas'
 import { visorDeDocumento } from '~/utils/visorDocumento'
+import { carpetaAceptaDocumentos } from '~/utils/carpetaAceptaDocumentos'
 import { toast } from 'vue-sonner'
 import { useZonaArrastre } from '~/composables/useZonaArrastre'
 import {
@@ -94,8 +95,14 @@ const sinAcceso = computed(
     (contenido.value ? !puedeVerCarpeta(contenido.value.carpeta, ruta.value) : false),
 )
 
+// Además del permiso, la carpeta tiene que ser de las que guardan documentos
+// (RI/DS en KPIs): en las que solo agrupan subcarpetas no se ofrece subir, para
+// no dejar un archivo ahí por error. El backend aplica la misma regla.
 const puedeSubirAqui = computed(() =>
-  contenido.value ? puedeAdjuntarEnCarpeta(contenido.value.carpeta, ruta.value) : false
+  contenido.value
+    ? carpetaAceptaDocumentos(contenido.value.carpeta) &&
+      puedeAdjuntarEnCarpeta(contenido.value.carpeta, ruta.value)
+    : false
 )
 
 // La cadena de una subcarpeta es exactamente `ruta`: los ancestros de la
