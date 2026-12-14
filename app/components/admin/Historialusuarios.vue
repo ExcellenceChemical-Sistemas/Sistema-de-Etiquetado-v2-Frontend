@@ -35,6 +35,7 @@ const ACCION: Record<string, string> = {
   ROL_KPIS_ASIGNADO: "le dio el rol de Admin de KPIs a",
   ROL_KPIS_QUITADO: "le quitó el rol de Admin de KPIs a",
   ACCESOS_KPIS_ISO_ACTUALIZADOS: "cambió los accesos de KPIs/ISO de",
+  ENLACE_RECUPERACION_GENERADO: "generó un enlace para cambiar la contraseña de",
 };
 
 // Se pide cada vez que se abre: es un registro que crece mientras la pantalla está abierta.

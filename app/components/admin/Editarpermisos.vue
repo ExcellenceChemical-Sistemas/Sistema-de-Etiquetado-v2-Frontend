@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch, ref, computed } from "vue";
-import { Loader2, ShieldCheck, Trash2, TriangleAlert, UserX, UserCheck } from "lucide-vue-next";
+import { Copy, KeyRound, Loader2, ShieldCheck, Trash2, TriangleAlert, UserX, UserCheck } from "lucide-vue-next";
 import Spinner from "~/components/ui/Spinner.vue";
 import { useApi } from "~/composables/useApi";
 import { useUsuarioActual } from "~/composables/useUsuarioActual";
@@ -155,6 +155,43 @@ async function cambiarRolKpis(valor: boolean) {
     toast.error(e?.response?.data?.message ?? "No se pudo cambiar el rol");
   } finally {
     cambiandoRolKpis.value = false;
+  }
+}
+
+// Enlace para que el usuario elija una contraseña nueva cuando el correo de "olvidé mi
+// contraseña" no le llega. El backend no manda nada: devuelve el enlace y el admin lo pasa
+// (WhatsApp, en persona). Quien lo tenga puede entrar a esa cuenta, así que no se guarda:
+// se borra al cerrar el diálogo, y generar otro deja sin efecto el anterior.
+const enlaceOpen = ref(false);
+const enlaceRecuperacion = ref("");
+const generandoEnlace = ref(false);
+watch(enlaceOpen, (abierto) => {
+  if (!abierto) enlaceRecuperacion.value = "";
+});
+watch(open, (abierto) => {
+  if (!abierto) enlaceOpen.value = false;
+});
+
+async function generarEnlace() {
+  if (!props.usuario) return;
+  generandoEnlace.value = true;
+  try {
+    const api = useApi();
+    const { data } = await api.post(`/usuarios/${props.usuario.id}/enlace-recuperacion`);
+    enlaceRecuperacion.value = data.data.enlace;
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? "No se pudo generar el enlace");
+  } finally {
+    generandoEnlace.value = false;
+  }
+}
+
+async function copiarEnlace() {
+  try {
+    await navigator.clipboard.writeText(enlaceRecuperacion.value);
+    toast.success("Enlace copiado");
+  } catch {
+    toast.error("No se pudo copiar: seleccioná el enlace y copialo a mano");
   }
 }
 
@@ -404,6 +441,15 @@ async function guardar() {
           <UserX v-else class="h-4 w-4" />
           {{ activoLocal ? "Desactivar" : "Reactivar" }}
         </Button>
+        <Button
+          v-if="puedeEliminar && activoLocal"
+          variant="ghost"
+          :disabled="guardando"
+          @click="enlaceOpen = true"
+        >
+          <KeyRound class="h-4 w-4" />
+          Enlace de contraseña
+        </Button>
         <Button variant="outline" :disabled="guardando" @click="open = false"
           >Cerrar</Button
         >
@@ -414,6 +460,53 @@ async function guardar() {
         >
           <Loader2 v-if="guardando" class="h-4 w-4 animate-spin" />
           {{ soloKpisIso ? "Guardar accesos" : "Guardar permisos" }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-model:open="enlaceOpen">
+    <DialogContent class="min-w-0">
+      <DialogHeader>
+        <DialogTitle>Enlace para cambiar la contraseña de {{ usuario?.nombre }}</DialogTitle>
+        <DialogDescription>
+          Sirve cuando el correo de "¿Olvidaste tu contraseña?" no le llega. No se manda ningún
+          correo: copiás el enlace y se lo pasás vos. Vale una sola vez y vence en poco tiempo
+          (1 hora, salvo que Supabase tenga otro plazo).
+        </DialogDescription>
+      </DialogHeader>
+
+      <div v-if="enlaceRecuperacion" class="min-w-0 space-y-3">
+        <div class="flex min-w-0 gap-2">
+          <Input
+            :model-value="enlaceRecuperacion"
+            readonly
+            class="min-w-0 flex-1 font-mono text-xs"
+            aria-label="Enlace para cambiar la contraseña"
+            @focus="(e: FocusEvent) => (e.target as HTMLInputElement).select()"
+          />
+          <Button variant="outline" @click="copiarEnlace">
+            <Copy class="h-4 w-4" />
+            Copiar
+          </Button>
+        </div>
+        <p class="flex items-start gap-2 text-sm">
+          <TriangleAlert class="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+          Quien tenga este enlace puede entrar a la cuenta: mandáselo solo a esa persona y por un
+          chat privado. Si generás otro, este deja de servir.
+        </p>
+      </div>
+      <p v-else class="text-sm">
+        Queda registrado en el historial que generaste el enlace (el enlace en sí no se guarda).
+      </p>
+
+      <DialogFooter class="gap-2">
+        <Button variant="outline" :disabled="generandoEnlace" @click="enlaceOpen = false">
+          {{ enlaceRecuperacion ? "Listo" : "Cancelar" }}
+        </Button>
+        <Button v-if="!enlaceRecuperacion" :disabled="generandoEnlace" @click="generarEnlace">
+          <Loader2 v-if="generandoEnlace" class="h-4 w-4 animate-spin" />
+          Generar enlace
         </Button>
       </DialogFooter>
     </DialogContent>

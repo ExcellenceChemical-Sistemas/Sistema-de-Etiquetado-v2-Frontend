@@ -114,6 +114,9 @@ useFabricantesQuery` take `{ enabled }` so a page can skip queries the user can'
 (`PATCH /usuarios/:id/activo`, reversible, no confirm) or delete (`DELETE /usuarios/:id`, 409 if the user has
 history) an account; `Historialusuarios.vue` shows the audit log (`GET /usuarios/auditoria`). Deactivate is the
 answer whenever delete answers 409.
+"Enlace de contraseña" (`POST /usuarios/:id/enlace-recuperacion`, general admin, not for oneself or a deactivated
+account) returns a single-use `/restablecer-password?token_hash=…` link without sending any email; the admin copies it to
+the user. It is only kept in the dialog's state and cleared on close.
 
 **Two parallel permission systems.** Do not conflate them:
 
