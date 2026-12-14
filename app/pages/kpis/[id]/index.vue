@@ -131,8 +131,8 @@ const archivosVisibles = computed(() => {
 })
 
 /**
- * PDF, Word (.docx) y Excel (.xlsx) tienen visor propio; PowerPoint y los
- * formatos viejos de Office (.doc/.xls/.ppt) se descargan.
+ * PDF, Word (.docx), Excel (.xlsx) y PowerPoint (el backend lo convierte a PDF)
+ * tienen visor propio; Word y Excel en formato viejo (.doc/.xls) se descargan.
  */
 function tieneVisor(archivo: Archivo) {
   return visorDeDocumento(archivo) !== null
@@ -140,8 +140,8 @@ function tieneVisor(archivo: Archivo) {
 
 /**
  * Lo que no tiene visor solo se puede abrir descargándolo, así que ahí "ver" y
- * "descargar" son la misma acción y hacen falta los dos flags. Word y Excel
- * tienen visor, pero igual le bajan los bytes al navegador, así que mantienen
+ * "descargar" son la misma acción y hacen falta los dos flags. Word, Excel y
+ * PowerPoint tienen visor, pero igual le bajan el contenido al navegador, así que mantienen
  * el requisito de puedeDescargar. Solo el PDF de ISO queda exento.
  */
 function puedeAbrirArchivo(archivo: Archivo) {
@@ -198,7 +198,7 @@ async function verArchivo(archivo: Archivo) {
   const carpeta = contenido.value.carpeta
   if (!puedeVerArchivo(archivo, carpeta, ruta.value)) return
 
-  // Sin visor (PowerPoint, formatos viejos): descarga directa.
+  // Sin visor (Word/Excel en formato viejo): descarga directa.
   if (!tieneVisor(archivo)) {
     if (!puedeDescargarArchivo(archivo, carpeta, ruta.value)) return
     const url = await obtenerUrl(archivo.id)
@@ -206,8 +206,8 @@ async function verArchivo(archivo: Archivo) {
     return
   }
 
-  // Acá solo llegan PDF, Word y Excel. Solo el PDF de ISO está exento: su signed URL
-  // alimenta el visor propio. Todo lo demás (Word/Excel de cualquier módulo, y el
+  // Acá llegan PDF, Word, Excel y PowerPoint. Solo el PDF de ISO está exento: su signed URL
+  // alimenta el visor propio. Todo lo demás (Office de cualquier módulo, y el
   // PDF que vive en una carpeta KPIS) le baja los bytes al navegador igual que
   // una descarga, así que exige puedeDescargar — mismo criterio que el backend.
   if (!esPdfIso(archivo, carpeta) && !puedeDescargarArchivo(archivo, carpeta, ruta.value)) return

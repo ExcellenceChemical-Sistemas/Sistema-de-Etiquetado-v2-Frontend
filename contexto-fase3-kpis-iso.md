@@ -59,12 +59,14 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
 
 ## Pendiente (genuino, no implementado)
 
-1. **Visor de Word/Excel/PowerPoint** — decidido (2026-12-14): **se tienen que ver dentro del
-   sistema**, no solo descargarse. Word ya tiene visor (`VisorWord.vue`, `docx-preview`); Excel se
-   muestra con `VisorExcel.vue` (ExcelJS, ya era dependencia). Falta PowerPoint: la opción
-   propuesta es convertirlo a PDF en el backend (LibreOffice) y mostrarlo con el visor de PDF;
-   pendiente de aprobar porque agranda la imagen de Render y usa memoria del plan free. Los
-   formatos viejos (`.doc`/`.xls`/`.ppt`) no tienen visor: se descargan.
+1. ~~Visor de Word/Excel/PowerPoint~~ — **hecho** (2026-12-14): decidido que **se tienen que ver
+   dentro del sistema**, no solo descargarse. Word: `VisorWord.vue` (`docx-preview`). Excel:
+   `VisorExcel.vue` (ExcelJS; valores, formato básico y celdas combinadas, sin gráficos ni
+   imágenes). PowerPoint (.pptx y .ppt): el backend lo convierte a PDF con LibreOffice la primera
+   vez (`GET /archivos/:id/vista-pdf`, guardado en `vistas-pdf/`) y se muestra con el visor de
+   PDF. Ver cualquiera de los tres exige lo mismo que
+   descargarlo (`puedeDescargar`; en ISO además `puedeEditar`). `.doc`/`.xls` viejos no tienen
+   visor: se descargan.
 2. ~~Fase 2 del visor de PDF~~ — **hecha** (2026-12-04, frontend): `VisorPdf.vue` bloquea clic
    derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión desde el menú del navegador (`print:hidden`)
    solo para quien tiene `puedeVer` sin `puedeDescargar` (quien puede descargar no se bloquea);
