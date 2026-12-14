@@ -14,7 +14,7 @@ const carpetaId = computed(() => Number(route.params.id))
 const archivoId = computed(() => Number(route.params.archivoId))
 
 const { listarContenido, obtenerRuta } = useCarpetas()
-const { obtenerUrl, obtenerUrlVistaPdf } = useArchivos()
+const { obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf } = useArchivos()
 const { cargar: cargarUsuarioActual } = useUsuarioActual()
 const { puedeVerArchivo, puedeDescargarArchivo, esPdfIso } = useAccesoKpisIso()
 
@@ -25,6 +25,8 @@ const archivo = ref<Archivo | null>(null)
 // solo para eso.
 const ruta = ref<NodoRuta[]>([])
 const url = ref<string | null>(null)
+/** Bytes del PDF (los PDF no usan URL firmada: ver obtenerContenidoPdf). */
+const pdfDatos = shallowRef<ArrayBuffer | null>(null)
 const cargando = ref(true)
 const error = ref(false)
 /**
@@ -41,6 +43,7 @@ async function cargar() {
   error.value = false
   denegado.value = false
   url.value = null
+  pdfDatos.value = null
   archivo.value = null
   ruta.value = []
   try {
@@ -70,6 +73,7 @@ async function cargar() {
     archivo.value = null
     ruta.value = []
     url.value = null
+    pdfDatos.value = null
   } finally {
     cargando.value = false
   }
@@ -124,7 +128,7 @@ const sinAcceso = computed(
 )
 
 /**
- * La URL firmada se pide recién cuando el guard da OK — entrar por URL sin
+ * La URL firmada (o los bytes del PDF) se pide recién cuando el guard da OK — entrar por URL sin
  * acceso no llega ni a generarla. Va en un watch y no dentro de cargar()
  * porque usuarioActual puede resolver después, y ahí el acceso pasa de false
  * a true sin que cambien los params.
@@ -132,11 +136,14 @@ const sinAcceso = computed(
 watch(
   accesoOk,
   async (ok) => {
-    if (!ok || url.value) return
+    if (!ok || url.value || pdfDatos.value) return
     try {
-      url.value = esPowerPoint.value
-        ? await obtenerUrlVistaPdf(archivoId.value)
-        : await obtenerUrl(archivoId.value)
+      // PDF: bytes con la sesión, sin URL firmada (quien solo puede ver no recibe
+      // un enlace reutilizable). PowerPoint (vista PDF), Word y Excel exigen
+      // puedeDescargar, así que siguen con su URL.
+      if (visor.value === 'pdf') pdfDatos.value = await obtenerContenidoPdf(archivoId.value)
+      else if (esPowerPoint.value) url.value = await obtenerUrlVistaPdf(archivoId.value)
+      else url.value = await obtenerUrl(archivoId.value)
     } catch (e: any) {
       // mismo motivo que en cargar(): si esto falla sin atajar, el visor se
       // queda con el spinner puesto y sin manera de reintentar
@@ -235,7 +242,7 @@ watch(
       class="min-h-0 flex-1 overflow-hidden rounded-md border border-border"
     >
       <div
-        v-if="!url"
+        v-if="!url && !pdfDatos"
         class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center"
       >
         <Spinner class="h-6 w-6" />
@@ -243,7 +250,7 @@ watch(
           Preparando la presentación… La primera vez que se abre puede tardar hasta un minuto.
         </p>
       </div>
-      <VisorPdf v-else-if="esPdf" :url="url" :bloquear="bloquearVisor" />
+      <VisorPdf v-else-if="esPdf" :fuente="pdfDatos ?? url" :bloquear="bloquearVisor" />
       <VisorExcel v-else-if="visor === 'excel'" :url="url" />
       <VisorWord v-else :url="url" />
     </div>

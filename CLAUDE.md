@@ -193,6 +193,9 @@ the ausencia check.
 (`pdfjs-dist/build/pdf.worker.min.mjs?url`) — see `composables/usePdfViewer.ts`, rendered by
 `components/pdf/VisorPdf.vue`. It cancels the in-flight `renderTask` before each re-render and
 swallows `RenderingCancelledException`.
+KPIs/ISO PDFs reach the viewer as bytes, not a URL: `obtenerContenidoPdf` (`useCarpetas.ts`) reads
+`GET /archivos/:id/contenido` as an `ArrayBuffer` and `VisorPdf`'s `fuente` prop takes either. `GET /archivos/:id/url`
+(the signed URL) now requires real `puedeDescargar`, so a view-only user never gets a link that works without a session.
 Word (.docx) uses `components/documentos/VisorWord.vue` (`docx-preview`) and Excel (.xlsx) uses
 `VisorExcel.vue` (ExcelJS, imported lazily; the sheet → table conversion is `utils/hojaExcel.ts`, with tests).
 PowerPoint (.pptx/.ppt) goes through `VisorPdf.vue` too: the backend converts it with LibreOffice

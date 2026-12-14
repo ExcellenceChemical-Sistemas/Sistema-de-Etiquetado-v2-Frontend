@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "@lucide/vue";
-import { usePdfViewer } from "~/composables/usePdfViewer";
+import { usePdfViewer, type FuentePdf } from "~/composables/usePdfViewer";
 import { useBloqueoDocumento } from "~/composables/useBloqueoDocumento";
 import Spinner from "~/components/ui/Spinner.vue";
 import { ScrollArea } from "~/components/ui/scroll-area";
 
 const props = withDefaults(
   defineProps<{
-    url: string | null;
+    /** URL del PDF o sus bytes (los PDF de KPIs/ISO llegan como bytes, sin URL firmada). */
+    fuente: FuentePdf | null;
     /**
      * Fase 2: bloquea clic derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión
      * desde el menú del navegador. La página lo prende para quien tiene "ver"
@@ -41,12 +42,12 @@ const {
 } = usePdfViewer();
 
 watch(
-  () => props.url,
-  async (nuevaUrl) => {
-    if (!nuevaUrl) return;
+  () => props.fuente,
+  async (nuevaFuente) => {
+    if (!nuevaFuente) return;
     await nextTick();
     if (canvasEl.value && contenedorEl.value) {
-      cargar(nuevaUrl, canvasEl.value, contenedorEl.value);
+      cargar(nuevaFuente, canvasEl.value, contenedorEl.value);
     }
   },
   { immediate: true },
@@ -119,4 +120,4 @@ onBeforeUnmount(() => {
       </ScrollArea>
     </div>
   </div>
-</template>
+</template>
