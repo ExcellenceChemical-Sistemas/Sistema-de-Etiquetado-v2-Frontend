@@ -59,8 +59,12 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
 
 ## Pendiente (genuino, no implementado)
 
-1. **Visor propio de Word/Excel/PowerPoint vs. solo descarga** — sigue sin confirmación de
-   Alice. Bloquea cualquier trabajo de visor más allá del de PDF (que ya existe, fase 1).
+1. **Visor de Word/Excel/PowerPoint** — decidido (2026-12-14): **se tienen que ver dentro del
+   sistema**, no solo descargarse. Word ya tiene visor (`VisorWord.vue`, `docx-preview`); Excel se
+   muestra con `VisorExcel.vue` (ExcelJS, ya era dependencia). Falta PowerPoint: la opción
+   propuesta es convertirlo a PDF en el backend (LibreOffice) y mostrarlo con el visor de PDF;
+   pendiente de aprobar porque agranda la imagen de Render y usa memoria del plan free. Los
+   formatos viejos (`.doc`/`.xls`/`.ppt`) no tienen visor: se descargan.
 2. ~~Fase 2 del visor de PDF~~ — **hecha** (2026-12-04, frontend): `VisorPdf.vue` bloquea clic
    derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión desde el menú del navegador (`print:hidden`)
    solo para quien tiene `puedeVer` sin `puedeDescargar` (quien puede descargar no se bloquea);
@@ -76,10 +80,13 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
    los RI/DS de KPIs (cada año arranca su medición vacía) ni el contenido de Obsoleto (queda
    como historial de su año). 409 si el año ya existe (aunque sea una sola raíz), 404 si no
    existe la raíz ISO de origen; si una copia falla a la mitad se deshace lo creado.
-4. **Naming exacto de las subcarpetas trimestrales/semestrales** — sigue como placeholder
-   (`TRIMESTRES`/`SEMESTRES` en `estructura-anual.ts`), pendiente de confirmar con Alice. Ojo:
-   el clonado de año usa esos mismos nombres, así que conviene confirmarlos **antes** de crear
-   2027; cambiarlos después no renombra las carpetas ya creadas.
+4. ~~Naming de las subcarpetas trimestrales/semestrales~~ — **hecho** (2026-12-14): mismo formato
+   que los meses, `1.TRIMESTRE (ENE-MAR)` … `4.TRIMESTRE (OCT-DIC)` y `1.SEMESTRE (ENE-JUN)` /
+   `2.SEMESTRE (JUL-DIC)` (`estructura-anual.ts`). Las carpetas de 2026 se renombraron con la
+   migración `20261214130000_nombres_periodos_kpis`.
+
+**Quién da los accesos:** Alice (rol `esAdminKpis`) asigna ver/subir/editar de los indicadores
+de cada proceso y de ISO.
 
 Ninguno de los pendientes bloquea el uso normal del módulo (permisos, subir/ver/descargar/eliminar ya
 funcionan) — son mejoras o decisiones de producto todavía abiertas.

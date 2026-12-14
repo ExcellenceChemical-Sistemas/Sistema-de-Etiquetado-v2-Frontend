@@ -4,6 +4,8 @@ import { ArrowLeft } from "@lucide/vue";
 import Spinner from "~/components/ui/Spinner.vue";
 import VisorPdf from "~/components/pdf/VisorPdf.vue";
 import VisorWord from "~/components/documentos/VisorWord.vue";
+import VisorExcel from "~/components/documentos/VisorExcel.vue";
+import { visorDeDocumento } from "~/utils/visorDocumento";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import type { Archivo, NodoRuta } from '~/composables/useCarpetas'
 
@@ -82,22 +84,18 @@ const noEncontrado = computed(
   () => !cargando.value && !denegado.value && !archivo.value,
 )
 
-/** Tipos con visor propio en esta ruta. Excel y PowerPoint se descargan. */
-const TIPOS_CON_VISOR = ['PDF', 'WORD'] as const
+/** Visor que corresponde (PDF, Word .docx, Excel .xlsx) o null si solo se descarga. */
+const visor = computed(() => (archivo.value ? visorDeDocumento(archivo.value) : null))
 
-const esPdf = computed(() => archivo.value?.tipo === 'PDF')
+const esPdf = computed(() => visor.value === 'pdf')
 
-const tipoNoSoportado = computed(
-  () =>
-    !!archivo.value &&
-    !TIPOS_CON_VISOR.includes(archivo.value.tipo as (typeof TIPOS_CON_VISOR)[number]),
-)
+const tipoNoSoportado = computed(() => !!archivo.value && visor.value === null)
 
 const accesoOk = computed(() => {
   if (!contenido.value || !archivo.value || tipoNoSoportado.value) return false
   const carpeta = contenido.value.carpeta
   if (!puedeVerArchivo(archivo.value, carpeta, ruta.value)) return false
-  // Ver un Word implica bajarle los bytes al navegador, así que exige lo mismo
+  // Ver un Word o un Excel implica bajarle los bytes al navegador, así que exige lo mismo
   // que la tabla en la carpeta: puedeDescargar. El PDF va por el visor propio.
   return esPdfIso(archivo.value, carpeta) || puedeDescargarArchivo(archivo.value, carpeta, ruta.value)
 })
@@ -209,8 +207,8 @@ watch(
       <CardHeader>
         <CardTitle class="text-base">Este documento no se ve acá</CardTitle>
         <CardDescription>
-          El visor en línea es para PDF y Word. Excel y PowerPoint se descargan
-          desde la carpeta.
+          El visor en línea es para PDF, Word (.docx) y Excel (.xlsx). PowerPoint
+          y los formatos viejos (.doc, .xls, .ppt) se descargan desde la carpeta.
         </CardDescription>
       </CardHeader>
     </Card>
@@ -239,6 +237,7 @@ watch(
         <Spinner class="h-6 w-6" />
       </div>
       <VisorPdf v-else-if="esPdf" :url="url" :bloquear="bloquearVisor" />
+      <VisorExcel v-else-if="visor === 'excel'" :url="url" />
       <VisorWord v-else :url="url" />
     </div>
   </div>

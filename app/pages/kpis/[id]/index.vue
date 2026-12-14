@@ -14,6 +14,7 @@ import {
 import Spinner from "~/components/ui/Spinner.vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import type { Archivo, NodoRuta, TipoArchivoDocumento } from '~/composables/useCarpetas'
+import { visorDeDocumento } from '~/utils/visorDocumento'
 
 const route = useRoute()
 const carpetaId = computed(() => Number(route.params.id))
@@ -129,16 +130,19 @@ const archivosVisibles = computed(() => {
   return contenido.value.archivos.filter((a) => puedeVerArchivo(a, carpeta, ruta.value))
 })
 
-/** PDF y Word tienen visor propio; Excel y PowerPoint se descargan. */
+/**
+ * PDF, Word (.docx) y Excel (.xlsx) tienen visor propio; PowerPoint y los
+ * formatos viejos de Office (.doc/.xls/.ppt) se descargan.
+ */
 function tieneVisor(archivo: Archivo) {
-  return archivo.tipo === 'PDF' || archivo.tipo === 'WORD'
+  return visorDeDocumento(archivo) !== null
 }
 
 /**
- * Excel y PowerPoint solo se pueden abrir descargándolos, así que ahí "ver" y
- * "descargar" son la misma acción y hacen falta los dos flags. El Word ahora
- * tiene visor, pero igual le baja los bytes al navegador, así que mantiene el
- * requisito de puedeDescargar. Solo el PDF queda exento.
+ * Lo que no tiene visor solo se puede abrir descargándolo, así que ahí "ver" y
+ * "descargar" son la misma acción y hacen falta los dos flags. Word y Excel
+ * tienen visor, pero igual le bajan los bytes al navegador, así que mantienen
+ * el requisito de puedeDescargar. Solo el PDF de ISO queda exento.
  */
 function puedeAbrirArchivo(archivo: Archivo) {
   if (!contenido.value) return false
@@ -194,7 +198,7 @@ async function verArchivo(archivo: Archivo) {
   const carpeta = contenido.value.carpeta
   if (!puedeVerArchivo(archivo, carpeta, ruta.value)) return
 
-  // Excel y PowerPoint: descarga directa, sin cambios.
+  // Sin visor (PowerPoint, formatos viejos): descarga directa.
   if (!tieneVisor(archivo)) {
     if (!puedeDescargarArchivo(archivo, carpeta, ruta.value)) return
     const url = await obtenerUrl(archivo.id)
@@ -202,13 +206,13 @@ async function verArchivo(archivo: Archivo) {
     return
   }
 
-  // Acá solo llegan PDF y Word. Solo el PDF de ISO está exento: su signed URL
-  // alimenta el visor propio. Todo lo demás (el Word de cualquier módulo, y el
+  // Acá solo llegan PDF, Word y Excel. Solo el PDF de ISO está exento: su signed URL
+  // alimenta el visor propio. Todo lo demás (Word/Excel de cualquier módulo, y el
   // PDF que vive en una carpeta KPIS) le baja los bytes al navegador igual que
   // una descarga, así que exige puedeDescargar — mismo criterio que el backend.
   if (!esPdfIso(archivo, carpeta) && !puedeDescargarArchivo(archivo, carpeta, ruta.value)) return
 
-  // PDF y Word: visor propio en pantalla completa, sin controles nativos de
+  // Visor propio en pantalla completa, sin controles nativos de
   // imprimir/descargar. La ruta revalida el acceso por su cuenta.
   navigateTo(`/kpis/${carpetaId.value}/documento/${archivo.id}`)
 }
