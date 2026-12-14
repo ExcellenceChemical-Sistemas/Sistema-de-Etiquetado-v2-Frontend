@@ -100,6 +100,23 @@ const resguardos = computed(() =>
   ].filter((r) => r.visible),
 )
 
+// La grilla pinta las separaciones con su fondo (`bg-border` + `gap-px`): una celda vacía se ve
+// como un bloque gris. Con 1 o 2 resguardos se usan esas columnas (y un ancho acorde), y si la
+// última fila queda incompleta la última tarjeta ocupa lo que sobra. Clases literales para Tailwind.
+const columnasResguardos = computed(() => {
+  const n = resguardos.value.length
+  if (n === 1) return 'sm:max-w-sm'
+  if (n === 2) return 'sm:grid-cols-2 sm:max-w-2xl'
+  return 'sm:grid-cols-3'
+})
+const ultimoResguardo = computed(() => {
+  const n = resguardos.value.length
+  if (n <= 3) return ''
+  if (n % 3 === 1) return 'sm:col-span-3'
+  if (n % 3 === 2) return 'sm:col-span-2'
+  return ''
+})
+
 // Si no ve ni el hero de etiquetas ni ningún resguardo, el panel quedaría vacío
 // (ej. un usuario que solo tiene permiso en Pedidos, sin puedeVer ahí tampoco).
 const panelVacio = computed(() => !permisoEtiquetas.puedeCrear && resguardos.value.length === 0)
@@ -193,11 +210,12 @@ const accesosRapidos = [
       <p class="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-3">
         Registrado en el sistema
       </p>
-      <div class="grid gap-px rounded-lg border bg-border sm:grid-cols-3 overflow-hidden">
+      <div :class="['grid gap-px rounded-lg border bg-border overflow-hidden', columnasResguardos]">
         <NuxtLink
-          v-for="r in resguardos"
+          v-for="(r, i) in resguardos"
           :key="r.label"
           :to="r.to"
+          :class="i === resguardos.length - 1 ? ultimoResguardo : ''"
           class="group bg-card px-6 py-5 flex items-center justify-between gap-3 hover:bg-primary/5 transition-colors"
         >
           <div>
