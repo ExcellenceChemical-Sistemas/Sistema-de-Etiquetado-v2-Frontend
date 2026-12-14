@@ -255,24 +255,28 @@ async function guardar() {
   guardando.value = true;
   try {
     const api = useApi();
-    let data: any;
+    // /accesos-kpis-iso devuelve solo id/nombre/accesos (lo llama también el
+    // Admin de KPIs, que no debe ver permisos de otros módulos): se mezcla con
+    // la fila anterior para que la lista no muestre "0 módulo(s)" al volver.
+    let usuarioActualizado: any = props.usuario;
 
     if (!soloKpisIso.value && !props.usuario.esAdmin) {
-      ({ data } = await api.patch(`/usuarios/${props.usuario.id}/permisos`, {
+      const { data } = await api.patch(`/usuarios/${props.usuario.id}/permisos`, {
         permisos: permisosStateAArray(permisosState),
-      }));
+      });
+      usuarioActualizado = { ...usuarioActualizado, ...data.data };
     }
 
-
-    ({ data } = await api.patch(
+    const { data } = await api.patch(
       `/usuarios/${props.usuario.id}/accesos-kpis-iso`,
       accesosKpisIsoStateADto(accesosKpisIsoState),
-    ));
+    );
+    usuarioActualizado = { ...usuarioActualizado, ...data.data };
 
     toast.success(
       soloKpisIso.value ? "Accesos actualizados" : "Permisos actualizados",
     );
-    emit("actualizado", data.data);
+    emit("actualizado", usuarioActualizado);
     open.value = false;
   } catch (e: any) {
     toast.error(
