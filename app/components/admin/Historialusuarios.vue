@@ -32,6 +32,9 @@ const ACCION: Record<string, string> = {
   USUARIO_REACTIVADO: "reactivó a",
   USUARIO_ELIMINADO: "eliminó a",
   PERMISOS_ACTUALIZADOS: "cambió los permisos de",
+  ROL_KPIS_ASIGNADO: "le dio el rol de Admin de KPIs a",
+  ROL_KPIS_QUITADO: "le quitó el rol de Admin de KPIs a",
+  ACCESOS_KPIS_ISO_ACTUALIZADOS: "cambió los accesos de KPIs/ISO de",
 };
 
 // Se pide cada vez que se abre: es un registro que crece mientras la pantalla está abierta.
@@ -57,7 +60,7 @@ watch(open, async (abierto) => {
       <DialogHeader>
         <DialogTitle>Historial de cambios</DialogTitle>
         <DialogDescription>
-          Quién desactivó, reactivó, eliminó o cambió los permisos de una cuenta.
+          Quién desactivó, reactivó, eliminó o cambió los permisos, el rol de Admin de KPIs o los accesos de KPIs/ISO de una cuenta.
         </DialogDescription>
       </DialogHeader>
 
