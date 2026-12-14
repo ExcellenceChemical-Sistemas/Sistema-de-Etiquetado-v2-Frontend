@@ -228,6 +228,9 @@ actually clicks "Exportar PDF". Keep new PDF-export call sites lazy the same way
 - Layouts: `default.vue` (sidebar shell, implicit) and `auth.vue`, opted into with
   `definePageMeta({ layout: 'auth' })` on the three public pages.
 - `cn()` from `lib/utils.ts` for class merging.
+- File pickers also accept drag & drop from the OS: `useZonaArrastre` (bind `v-on` on the dashed label) +
+  `validarArchivos` (`utils/archivosArrastrados.ts`, extensions + the backend's 10MB limit). KPIs/ISO uploads several
+  files one by one; COA and product sheets take the first PDF.
 - Scrolling: use shadcn's `ScrollArea` (needs a definite height from its ancestors — `min-h-0`
   on flex/grid items). Where it can't work (dialogs that hug short content and only cap at a
   `max-h`), use native overflow plus the `.scroll-tema` class from `tailwind.css`. `ui/table`

@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { Users, ChevronRight, ShieldCheck, Plus, History } from "lucide-vue-next";
+import { Users, ChevronRight, ShieldCheck, Plus, History, Search } from "lucide-vue-next";
 import { useApi } from "~/composables/useApi";
 import { useUsuarioActual } from "~/composables/useUsuarioActual";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import type { Usuario } from "~/utils/permisos";
 import { formatFechaHora } from "~/utils/fechaHora";
+import { useUsuariosListado } from "~/composables/useUsuariosListado";
 
 const usuarios = ref<Usuario[]>([]);
 const cargando = ref(true);
 const error = ref("");
+
+const { search, page, totalPages, filtrados, paginados, PAGE_SIZE } =
+  useUsuariosListado(usuarios);
 
 const crearOpen = ref(false);
 const historialOpen = ref(false);
@@ -98,6 +102,19 @@ onMounted(cargar);
 
     <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
 
+    <div v-if="!cargando && usuarios.length > PAGE_SIZE" class="relative">
+      <Search
+        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        v-model="search"
+        type="search"
+        placeholder="Buscar usuario por nombre…"
+        aria-label="Buscar usuario por nombre"
+        class="pl-9"
+      />
+    </div>
+
     <div class="rounded-lg border bg-card divide-y overflow-hidden">
       <template v-if="cargando">
         <div
@@ -119,9 +136,16 @@ onMounted(cargar);
         Todavía no hay usuarios registrados.
       </p>
 
+      <p
+        v-else-if="filtrados.length === 0"
+        class="px-5 py-6 text-sm text-muted-foreground"
+      >
+        Ningún usuario coincide con "{{ search }}".
+      </p>
+
       <button
         v-else
-        v-for="u in usuarios"
+        v-for="u in paginados"
         :key="u.id"
         type="button"
         class="group flex w-full items-center justify-between gap-3 px-5 py-4 hover:bg-primary/5 transition-colors text-left"
@@ -160,6 +184,44 @@ onMounted(cargar);
           />
         </div>
       </button>
+    </div>
+
+    <div
+      v-if="!cargando && filtrados.length > PAGE_SIZE"
+      class="flex flex-wrap items-center justify-between gap-3"
+    >
+      <p class="text-sm text-muted-foreground">
+        {{ filtrados.length }} usuario{{ filtrados.length === 1 ? "" : "s" }} ·
+        página {{ page }} de {{ totalPages }}
+      </p>
+
+      <Pagination
+        v-model:page="page"
+        :total="filtrados.length"
+        :items-per-page="PAGE_SIZE"
+        :sibling-count="1"
+        show-edges
+      >
+        <PaginationContent v-slot="{ items }">
+          <PaginationPrevious />
+          <template v-for="(item, index) in items" :key="index">
+            <PaginationItem
+              v-if="item.type === 'page'"
+              :value="item.value"
+              as-child
+            >
+              <Button
+                class="w-9 h-9 p-0"
+                :variant="item.value === page ? 'default' : 'outline'"
+              >
+                {{ item.value }}
+              </Button>
+            </PaginationItem>
+            <PaginationEllipsis v-else :index="index" />
+          </template>
+          <PaginationNext />
+        </PaginationContent>
+      </Pagination>
     </div>
 
     <AdminCrearusuario v-model:open="crearOpen" @creado="onCreado" />

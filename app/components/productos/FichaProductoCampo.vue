@@ -2,6 +2,8 @@
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { toast } from 'vue-sonner'
 import { FileText, X, Upload, Eye, Trash2 } from '@lucide/vue'
+import { useZonaArrastre } from '~/composables/useZonaArrastre'
+import { EXTENSIONES_PDF, validarArchivos } from '~/utils/archivosArrastrados'
 
 // Campo de un PDF de producto (ficha de seguridad o ficha técnica): muestra si ya hay
 // una cargada, deja elegir una nueva (para crear o reemplazar) y borrar la actual.
@@ -22,27 +24,38 @@ const emit = defineEmits<{
 
 const archivo = defineModel<File | null>({ default: null })
 
-const TAMANO_MAXIMO = 10 * 1024 * 1024 // 10MB, igual que el límite del backend
-
-function onChange(e: Event) {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0] ?? null
+function elegir(file: File | null): boolean {
   // Validación de cortesía: el backend valida lo mismo, esto solo da el error al toque.
-  if (file && file.type !== 'application/pdf') {
-    toast.error(`La ${props.etiqueta} debe ser un archivo PDF`)
-    target.value = ''
-    archivo.value = null
-    return
-  }
-  if (file && file.size > TAMANO_MAXIMO) {
-    toast.error(`La ${props.etiqueta} no puede superar los 10MB`)
-    target.value = ''
-    archivo.value = null
-    return
+  if (file) {
+    const { rechazados } = validarArchivos([file], { extensiones: EXTENSIONES_PDF })
+    if (rechazados.length) {
+      toast.error(
+        rechazados[0]!.motivo === 'tipo de archivo no permitido'
+          ? `La ${props.etiqueta} debe ser un archivo PDF`
+          : `La ${props.etiqueta} ${rechazados[0]!.motivo}`,
+      )
+      archivo.value = null
+      return false
+    }
   }
   archivo.value = file
   if (file) emit('elegido', file)
+  return true
 }
+
+function onChange(e: Event) {
+  const target = e.target as HTMLInputElement
+  if (!elegir(target.files?.[0] ?? null)) target.value = ''
+}
+
+// También se puede arrastrar el PDF desde el explorador sobre el recuadro.
+const { arrastrando, manejadores: arrastre } = useZonaArrastre(
+  (archivos) => {
+    if (archivos.length > 1) toast.info('Se toma solo el primer archivo')
+    elegir(archivos[0] ?? null)
+  },
+  () => props.puedeEditar,
+)
 
 function confirmarEliminar() {
   if (!confirm(`¿Eliminar la ${props.etiqueta} de este producto? Esta acción no se puede deshacer.`)) return
@@ -96,10 +109,18 @@ onBeforeUnmount(() => {
     <div v-if="puedeEditar && !archivo">
       <label
         :for="id"
-        class="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        class="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed p-3 text-sm transition-colors hover:border-primary hover:text-primary"
+        :class="arrastrando ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'"
+        v-on="arrastre"
       >
         <Upload class="h-4 w-4" />
-        {{ actual ? 'Reemplazar archivo PDF' : 'Seleccionar archivo PDF' }}
+        {{
+          arrastrando
+            ? 'Soltá el PDF aquí'
+            : actual
+              ? 'Reemplazar archivo PDF (o arrastralo aquí)'
+              : 'Seleccionar archivo PDF (o arrastralo aquí)'
+        }}
       </label>
       <input :id="id" type="file" accept="application/pdf" class="hidden" @change="onChange" />
     </div>

@@ -11,6 +11,8 @@ import {
 import { useProductos } from "~/composables/useProductos";
 import { useFabricantesQuery } from "~/composables/useFabricantes";
 import { usePermiso } from "~/composables/usePermiso";
+import { useZonaArrastre } from "~/composables/useZonaArrastre";
+import { EXTENSIONES_PDF, validarArchivos } from "~/utils/archivosArrastrados";
 import { toast } from "vue-sonner";
 import { ref, onMounted, onBeforeUnmount, watch } from "vue";
 import { FileText, Trash2, Upload, Eye } from "@lucide/vue";
@@ -90,17 +92,36 @@ const { mutateAsync: actualizar } = useUpdateLote();
 const coaFile = ref<File | null>(null);
 const coaActual = ref(props.lote?.coaUrl ?? null);
 
-function onCoaChange(e: Event) {
-  const target = e.target as HTMLInputElement;
-  const file = target.files?.[0] ?? null;
-  if (file && file.type !== "application/pdf") {
-    toast.error("El COA debe ser un archivo PDF");
-    target.value = "";
-    coaFile.value = null;
-    return;
+function elegirCoa(file: File | null): boolean {
+  if (file) {
+    const { rechazados } = validarArchivos([file], { extensiones: EXTENSIONES_PDF });
+    if (rechazados.length) {
+      toast.error(
+        rechazados[0]!.motivo === "tipo de archivo no permitido"
+          ? "El COA debe ser un archivo PDF"
+          : `El COA ${rechazados[0]!.motivo}`,
+      );
+      coaFile.value = null;
+      return false;
+    }
   }
   coaFile.value = file;
+  return true;
 }
+
+function onCoaChange(e: Event) {
+  const target = e.target as HTMLInputElement;
+  if (!elegirCoa(target.files?.[0] ?? null)) target.value = "";
+}
+
+// También se puede arrastrar el PDF desde el explorador sobre el recuadro.
+const { arrastrando: arrastrandoCoa, manejadores: arrastreCoa } = useZonaArrastre(
+  (archivos) => {
+    if (archivos.length > 1) toast.info("Se toma solo el primer archivo: el lote tiene un único COA");
+    elegirCoa(archivos[0] ?? null);
+  },
+  () => permiso.puedeEditar,
+);
 
 // --- Previsualización del archivo recién seleccionado (Dialog secundario) ---
 const previewOpen = ref(false);
@@ -303,10 +324,18 @@ const onSubmit = handleSubmit(async (values) => {
       <div v-if="!coaFile && permiso.puedeEditar">
         <label
           for="coaFile"
-          class="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+          class="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed p-3 text-sm transition-colors hover:border-primary hover:text-primary"
+          :class="arrastrandoCoa ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'"
+          v-on="arrastreCoa"
         >
           <Upload class="h-4 w-4" />
-          {{ coaActual ? "Reemplazar archivo PDF" : "Seleccionar archivo PDF" }}
+          {{
+            arrastrandoCoa
+              ? "Soltá el PDF aquí"
+              : coaActual
+                ? "Reemplazar archivo PDF (o arrastralo aquí)"
+                : "Seleccionar archivo PDF (o arrastralo aquí)"
+          }}
         </label>
         <input
           id="coaFile"

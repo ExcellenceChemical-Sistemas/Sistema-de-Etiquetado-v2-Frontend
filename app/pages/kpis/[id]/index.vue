@@ -15,6 +15,12 @@ import Spinner from "~/components/ui/Spinner.vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import type { Archivo, NodoRuta, TipoArchivoDocumento } from '~/composables/useCarpetas'
 import { visorDeDocumento } from '~/utils/visorDocumento'
+import { toast } from 'vue-sonner'
+import { useZonaArrastre } from '~/composables/useZonaArrastre'
+import {
+  EXTENSIONES_DOCUMENTO_KPIS,
+  validarArchivos,
+} from '~/utils/archivosArrastrados'
 
 const route = useRoute()
 const carpetaId = computed(() => Number(route.params.id))
@@ -179,19 +185,50 @@ function formatFecha(fecha?: string | null): string {
   })
 }
 
-async function onFileSelected(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
+const progresoSubida = ref('')
+
+// Se pueden elegir o arrastrar varios a la vez: se suben de a uno, y si uno
+// falla los demás siguen.
+async function subirArchivos(archivos: File[]) {
+  if (subiendo.value || !archivos.length) return
+  const { aceptados, rechazados } = validarArchivos(archivos, {
+    extensiones: EXTENSIONES_DOCUMENTO_KPIS,
+  })
+  for (const r of rechazados) toast.error(`${r.nombre}: ${r.motivo}`)
+  if (!aceptados.length) return
 
   subiendo.value = true
+  let subidos = 0
   try {
-    await subir(carpetaId.value, file)
-    await cargar()
+    for (const [i, file] of aceptados.entries()) {
+      progresoSubida.value =
+        aceptados.length > 1 ? `Subiendo ${i + 1} de ${aceptados.length}…` : 'Subiendo…'
+      try {
+        await subir(carpetaId.value, file)
+        subidos++
+      } catch (e: any) {
+        toast.error(`${file.name}: ${e?.response?.data?.message ?? 'no se pudo subir'}`)
+      }
+    }
+    if (subidos) {
+      toast.success(subidos === 1 ? 'Documento subido' : `${subidos} documentos subidos`)
+      await cargar()
+    }
   } finally {
     subiendo.value = false
+    progresoSubida.value = ''
     if (fileInput.value) fileInput.value.value = ''
   }
 }
+
+function onFileSelected(e: Event) {
+  subirArchivos(Array.from((e.target as HTMLInputElement).files ?? []))
+}
+
+const { arrastrando, manejadores: arrastre } = useZonaArrastre(
+  subirArchivos,
+  () => puedeSubirAqui.value && !subiendo.value,
+)
 
 async function verArchivo(archivo: Archivo) {
   if (!contenido.value) return
@@ -320,27 +357,40 @@ async function eliminarArchivo(archivoId: number) {
             Subir documento
           </CardTitle>
           <CardDescription>
-            PDF, Word, Excel o PowerPoint.
+            PDF, Word, Excel o PowerPoint, hasta 10MB cada uno. Podés elegir o arrastrar varios a la vez.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div class="flex items-center gap-3">
+          <label
+            class="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed p-6 text-center text-sm transition-colors"
+            :class="[
+              arrastrando
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border text-muted-foreground hover:border-primary hover:text-primary',
+              subiendo ? 'pointer-events-none opacity-60' : 'cursor-pointer',
+            ]"
+            v-on="arrastre"
+          >
+            <template v-if="subiendo">
+              <Spinner class="h-5 w-5" />
+              <span>{{ progresoSubida }}</span>
+            </template>
+            <template v-else>
+              <Upload class="h-5 w-5" />
+              <span>
+                {{ arrastrando ? 'Soltá los archivos para subirlos' : 'Arrastrá los archivos aquí o hacé clic para elegirlos' }}
+              </span>
+            </template>
             <input
               ref="fileInput"
               type="file"
+              multiple
               accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
               :disabled="subiendo"
-              class="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-muted disabled:opacity-50"
+              class="sr-only"
               @change="onFileSelected"
             />
-            <span
-              v-if="subiendo"
-              class="flex items-center gap-2 text-xs text-muted-foreground"
-            >
-              <Spinner class="h-3.5 w-3.5" />
-              Subiendo…
-            </span>
-          </div>
+          </label>
         </CardContent>
       </Card>
 
