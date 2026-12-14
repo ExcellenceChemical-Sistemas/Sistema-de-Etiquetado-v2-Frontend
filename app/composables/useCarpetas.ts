@@ -103,5 +103,15 @@ export function useArchivos() {
       .get<{ url: string }>(`/archivos/${archivoId}/vista-pdf`, { timeout: 180_000 })
       .then((r) => r.data.url)
 
-  return { subir, eliminar, obtenerUrl, obtenerUrlVistaPdf }
+  /**
+   * Bytes de un PDF para el visor propio, con la sesión del usuario: el backend no
+   * entrega una URL firmada que se pueda copiar y abrir sin sesión. Es la única vía
+   * para quien ve un PDF de ISO sin poder descargarlo (/url le da 403).
+   */
+  const obtenerContenidoPdf = (archivoId: number) =>
+    api
+      .get<ArrayBuffer>(`/archivos/${archivoId}/contenido`, { responseType: 'arraybuffer' })
+      .then((r) => r.data)
+
+  return { subir, eliminar, obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf }
 }

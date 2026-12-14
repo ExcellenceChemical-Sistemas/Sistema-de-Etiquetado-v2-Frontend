@@ -4,6 +4,9 @@ import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PdfWorker;
 
+/** URL del PDF, o sus bytes ya descargados (visor de KPIs/ISO, ver obtenerContenidoPdf). */
+export type FuentePdf = string | ArrayBuffer;
+
 export function usePdfViewer() {
   const cargando = ref(false);
   const error = ref<string | null>(null);
@@ -29,13 +32,17 @@ export function usePdfViewer() {
     }
   }
 
-  async function cargar(url: string, canvas: HTMLCanvasElement, contenedor?: HTMLElement) {
+  async function cargar(fuente: FuentePdf, canvas: HTMLCanvasElement, contenedor?: HTMLElement) {
     cargando.value = true;
     error.value = null;
     canvasRef.value = canvas;
     if (contenedor) contenedorRef.value = contenedor;
     try {
-      loadingTask = pdfjsLib.getDocument({ url });
+      // pdfjs se queda con el buffer que recibe (lo transfiere al worker): se le pasa
+      // una copia para que el original siga sirviendo si se vuelve a cargar.
+      loadingTask = pdfjsLib.getDocument(
+        typeof fuente === "string" ? { url: fuente } : { data: new Uint8Array(fuente.slice(0)) },
+      );
       pdfDoc = await loadingTask.promise;
       totalPaginas.value = pdfDoc.numPages;
       paginaActual.value = 1;
@@ -128,4 +135,4 @@ export function usePdfViewer() {
     cargando, error, paginaActual, totalPaginas, escala,
     cargar, irAPagina, siguiente, anterior, acercar, alejar, ajustarAncho, limpiar,
   };
-}
+}

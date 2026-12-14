@@ -73,9 +73,12 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
 2. ~~Fase 2 del visor de PDF~~ — **hecha** (2026-12-04, frontend): `VisorPdf.vue` bloquea clic
    derecho, Ctrl/Cmd+P, Ctrl/Cmd+S y la impresión desde el menú del navegador (`print:hidden`)
    solo para quien tiene `puedeVer` sin `puedeDescargar` (quien puede descargar no se bloquea);
-   la regla vive en `useBloqueoDocumento`. Es un disuasivo: la URL firmada sigue visible en
-   DevTools → Network. Cerrarlo de verdad (URLs de vida muy corta o servir los bytes desde un
-   endpoint propio) es trabajo de backend, no planificado.
+   la regla vive en `useBloqueoDocumento`. Desde 2026-12-14 el visor de PDF ya no usa una URL
+   firmada: `GET /archivos/:id/contenido` (acción `abrir`, `puedeAbrirEnVisor`) manda los bytes
+   con la sesión del usuario, y `GET /archivos/:id/url` exige `puedeDescargar` de verdad (sin la
+   vieja excepción del PDF de ISO). Así quien solo tiene `puedeVer` no recibe ningún enlace que
+   funcione sin sesión ni se pueda reenviar. Sigue siendo un disuasivo contra guardar: lo que
+   llega al navegador se puede capturar (captura de pantalla, DevTools).
 3. ~~Endpoint de clonado al crear un año nuevo~~ — **hecho** (2026-12-04):
    `POST /carpetas/anios` `{ anio, anioOrigen? }` (solo `esAdmin`; `anioOrigen` por defecto
    `anio - 1`), botón "Crear año" en `/kpis` para admin. Crea el árbol completo del año

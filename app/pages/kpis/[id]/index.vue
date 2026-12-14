@@ -250,8 +250,8 @@ async function verArchivo(archivo: Archivo) {
     return
   }
 
-  // Acá llegan PDF, Word, Excel y PowerPoint. Solo el PDF de ISO está exento: su signed URL
-  // alimenta el visor propio. Todo lo demás (Office de cualquier módulo, y el
+  // Acá llegan PDF, Word, Excel y PowerPoint. Solo el PDF de ISO está exento: el visor
+  // propio lo pide a /archivos/:id/contenido, que lo abre con solo puedeVer. Todo lo demás (Office de cualquier módulo, y el
   // PDF que vive en una carpeta KPIS) le baja los bytes al navegador igual que
   // una descarga, así que exige puedeDescargar — mismo criterio que el backend.
   if (!esPdfIso(archivo, carpeta) && !puedeDescargarArchivo(archivo, carpeta, ruta.value)) return
