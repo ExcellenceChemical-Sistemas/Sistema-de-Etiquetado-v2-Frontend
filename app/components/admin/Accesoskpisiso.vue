@@ -1,19 +1,40 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { CheckCheck, X } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   PROCESOS_INDICADOR,
   PROCESO_INDICADOR_LABEL,
   ACCIONES_DOCUMENTO,
+  accesosKpisIsoCompletos,
+  marcarTodosAccesosKpisIso,
   type AccesosKpisIsoState,
 } from "~/utils/permisos";
 
-defineProps<{
+const props = defineProps<{
   modelValue: AccesosKpisIsoState;
   disabled?: boolean;
 }>();
+
+// Un solo botón que alterna: si ya está todo marcado, ofrece quitarlo.
+const todoMarcado = computed(() => accesosKpisIsoCompletos(props.modelValue));
 </script>
 
 <template>
+  <div v-if="modelValue" class="flex justify-end mb-2">
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      :disabled="disabled"
+      @click="marcarTodosAccesosKpisIso(modelValue, !todoMarcado)"
+    >
+      <X v-if="todoMarcado" class="h-4 w-4" />
+      <CheckCheck v-else class="h-4 w-4" />
+      {{ todoMarcado ? "Quitar todo" : "Marcar todo" }}
+    </Button>
+  </div>
   <div
     v-if="modelValue"
     class="scroll-tema w-full min-w-0 rounded-lg border bg-card overflow-x-auto"
@@ -21,7 +42,7 @@ defineProps<{
     <div class="min-w-max">
       <!-- Indicadores: 5 permisos por proceso -->
       <div
-        class="grid grid-cols-[1fr_repeat(5,72px)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(5,6rem)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
       >
         <span
           class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
@@ -39,7 +60,7 @@ defineProps<{
       <div
         v-for="proceso in PROCESOS_INDICADOR"
         :key="proceso"
-        class="grid grid-cols-[1fr_repeat(5,72px)] items-center gap-2 px-5 py-3 border-b"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(5,6rem)] items-center gap-2 px-5 py-3 border-b"
       >
         <span class="text-sm font-medium">{{
           PROCESO_INDICADOR_LABEL[proceso]
@@ -61,7 +82,7 @@ defineProps<{
 
       <!-- ISO: los mismos 5 permisos, sin desglose por proceso -->
       <div
-        class="grid grid-cols-[1fr_repeat(5,72px)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(5,6rem)] items-center gap-2 px-5 py-3 border-b bg-muted/40"
       >
         <span
           class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
@@ -77,7 +98,7 @@ defineProps<{
       </div>
 
       <div
-        class="grid grid-cols-[1fr_repeat(5,72px)] items-center gap-2 px-5 py-3 border-b"
+        class="grid grid-cols-[minmax(12rem,1fr)_repeat(5,6rem)] items-center gap-2 px-5 py-3 border-b"
       >
         <span class="text-sm font-medium"
           >ISO-SGC (documentación completa)</span

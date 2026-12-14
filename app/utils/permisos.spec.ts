@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  accesosKpisIsoCompletos,
+  marcarTodosAccesosKpisIso,
   RECURSOS,
   crearPermisosStateVacio,
   poblarPermisosState,
@@ -190,5 +192,39 @@ describe('accesosKpisIsoStateADto', () => {
     state.iso.puedeVer = true
     const dto = accesosKpisIsoStateADto(state)
     expect(dto.accesoIso).toEqual(expect.objectContaining({ puedeVer: true }))
+  })
+})
+
+describe('marcarTodosAccesosKpisIso / accesosKpisIsoCompletos', () => {
+  it('marcar todo deja los 8 procesos, ISO y Obsoleto completos', () => {
+    const state = crearAccesosKpisIsoStateVacio()
+    expect(accesosKpisIsoCompletos(state)).toBe(false)
+
+    marcarTodosAccesosKpisIso(state, true)
+
+    expect(accesosKpisIsoCompletos(state)).toBe(true)
+    const dto = accesosKpisIsoStateADto(state)
+    expect(dto.accesosIndicador).toHaveLength(8)
+    expect(dto.accesoIso).toMatchObject({ puedeEliminar: true, gestionaObsoleto: true })
+  })
+
+  it('con una sola casilla sin marcar ya no está completo', () => {
+    const state = crearAccesosKpisIsoStateVacio()
+    marcarTodosAccesosKpisIso(state, true)
+    state.indicador.RRHH.puedeAdjuntar = false
+    expect(accesosKpisIsoCompletos(state)).toBe(false)
+
+    marcarTodosAccesosKpisIso(state, true)
+    state.iso.gestionaObsoleto = false
+    expect(accesosKpisIsoCompletos(state)).toBe(false)
+  })
+
+  it('quitar todo deja el estado vacío (sin filas en el DTO)', () => {
+    const state = crearAccesosKpisIsoStateVacio()
+    marcarTodosAccesosKpisIso(state, true)
+    marcarTodosAccesosKpisIso(state, false)
+
+    expect(state).toEqual(crearAccesosKpisIsoStateVacio())
+    expect(accesosKpisIsoStateADto(state)).toEqual({ accesosIndicador: [], accesoIso: null })
   })
 })
