@@ -51,7 +51,10 @@ const { handleSubmit, defineField, errors, isSubmitting } =
     initialValues: {
       numeroLote: props.lote?.numeroLote ?? "",
       fechaFabricacion: props.lote?.fechaFabricacion ?? "",
-      fechaVencimiento: props.lote?.fechaVencimiento ?? "",
+      // Un lote sin vencimiento guarda "NO APLICA": no se precarga como fecha.
+      fechaVencimiento: props.lote?.sinVencimiento ? "" : (props.lote?.fechaVencimiento ?? ""),
+      fechaEsMuestreo: props.lote?.fechaEsMuestreo ?? false,
+      sinVencimiento: props.lote?.sinVencimiento ?? false,
       detalle: props.lote?.detalle ?? "",
       productoId: props.lote?.productoId,
       fabricanteId: props.lote?.fabricanteId,
@@ -63,6 +66,8 @@ const [fechaFabricacion, fechaFabricacionAttrs] =
   defineField("fechaFabricacion");
 const [fechaVencimiento, fechaVencimientoAttrs] =
   defineField("fechaVencimiento");
+const [fechaEsMuestreo] = defineField("fechaEsMuestreo");
+const [sinVencimiento] = defineField("sinVencimiento");
 const [detalle, detalleAttrs] = defineField("detalle");
 // El combobox emite number|undefined directo, ya no hace falta el puente
 // productoIdStr/fabricanteIdStr que convertía a string para el Select.
@@ -160,7 +165,11 @@ async function quitarCoa() {
   }
 }
 
-const onSubmit = handleSubmit(async (values) => {
+const onSubmit = handleSubmit(async (formulario) => {
+  // Sin vencimiento no se manda fecha: el backend guarda "NO APLICA".
+  const values = formulario.sinVencimiento
+    ? { ...formulario, fechaVencimiento: undefined }
+    : formulario;
   try {
     let loteId: number;
     if (isEditing && props.lote) {
@@ -251,7 +260,36 @@ const onSubmit = handleSubmit(async (values) => {
     </div>
 
     <div class="space-y-2">
-      <Label for="fechaFabricacion">Fecha de fabricación</Label>
+      <label class="flex items-start gap-3 text-sm">
+        <Checkbox
+          class="mt-0.5"
+          :model-value="fechaEsMuestreo === true"
+          @update:model-value="(v: boolean | 'indeterminate') => (fechaEsMuestreo = v === true)"
+        />
+        <span>
+          <span class="font-medium">Usa fecha de muestreo</span>
+          <span class="block text-xs text-muted-foreground">
+            Para insumos como el agua destilada: la etiqueta dice "F. MUESTREO" en vez de "F. FABRICACIÓN".
+          </span>
+        </span>
+      </label>
+      <label class="flex items-start gap-3 text-sm">
+        <Checkbox
+          class="mt-0.5"
+          :model-value="sinVencimiento === true"
+          @update:model-value="(v: boolean | 'indeterminate') => (sinVencimiento = v === true)"
+        />
+        <span>
+          <span class="font-medium">Sin fecha de vencimiento</span>
+          <span class="block text-xs text-muted-foreground">
+            En la etiqueta sale "NO APLICA".
+          </span>
+        </span>
+      </label>
+    </div>
+
+    <div class="space-y-2">
+      <Label for="fechaFabricacion">{{ fechaEsMuestreo ? "Fecha de muestreo" : "Fecha de fabricación" }}</Label>
       <Input
         id="fechaFabricacion"
         v-model="fechaFabricacion"
@@ -263,7 +301,7 @@ const onSubmit = handleSubmit(async (values) => {
       </p>
     </div>
 
-    <div class="space-y-2">
+    <div v-if="!sinVencimiento" class="space-y-2">
       <Label for="fechaVencimiento">Fecha de vencimiento</Label>
       <Input
         id="fechaVencimiento"

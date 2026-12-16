@@ -118,7 +118,10 @@ const pasos = computed(() => {
   const e = etiqueta.value;
   if (!e) return [];
   return [
-    { titulo: "Fabricado", detalle: `${e.fabricante} · lote ${e.numeroLote} · ${e.fechaFabricacion}` },
+    {
+      titulo: e.fechaEsMuestreo ? "Muestreado" : "Fabricado",
+      detalle: `${e.fabricante} · lote ${e.numeroLote} · ${e.fechaFabricacion}`,
+    },
     { titulo: "Calidad", detalle: e.tieneCoa ? "Certificado COA validado" : "COA pendiente de adjuntar" },
     { titulo: "Fraccionado y etiquetado", detalle: `Excellence Chemical · ${fmtFecha(e.etiquetadoEn)}` },
     { titulo: "Etiqueta impresa", detalle: e.impreso ? "Confirmada" : "En cola de impresión" },
@@ -231,7 +234,7 @@ async function verFds() {
 
         <div class="border-b border-r p-4">
           <p class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            F. Elaboración
+            {{ etiqueta.fechaEsMuestreo ? "F. Muestreo" : "F. Elaboración" }}
           </p>
           <p class="mt-1 font-semibold">{{ etiqueta.fechaFabricacion }}</p>
         </div>

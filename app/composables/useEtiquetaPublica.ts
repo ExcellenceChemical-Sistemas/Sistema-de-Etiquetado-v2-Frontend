@@ -6,6 +6,9 @@ export interface EtiquetaPublica {
   fabricante: string
   fechaFabricacion: string
   fechaVencimiento: string
+  // Opcionales: un backend anterior no los manda.
+  fechaEsMuestreo?: boolean
+  sinVencimiento?: boolean
   cantidadNeta: string | null
   unidadNeta: 'KG' | 'GR' | 'ML' | 'L'
   pesoBruto: string
