@@ -4,6 +4,10 @@ export interface Lote {
   fechaFabricacion: string;
   fechaVencimiento: string;
   fechaVencimientoOrden: string | null;
+  // Agua destilada y similares: la primera fecha es de muestreo y no vence
+  // (fechaVencimiento llega como "NO APLICA").
+  fechaEsMuestreo: boolean;
+  sinVencimiento: boolean;
   productoId: number;
   fabricanteId: number;
   producto?: { id: number; nombre: string; codigo?: string | null };
@@ -17,7 +21,9 @@ export interface Lote {
 export interface CreateLoteDto {
   numeroLote: string;
   fechaFabricacion: string;
-  fechaVencimientoOrden?: string | null;
+  fechaVencimiento?: string;
+  fechaEsMuestreo?: boolean;
+  sinVencimiento?: boolean;
   detalle?: string;
   productoId: number;
   fabricanteId: number;

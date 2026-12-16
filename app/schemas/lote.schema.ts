@@ -40,10 +40,12 @@ export const loteSchema = z
       .refine((f) => !esFechaFutura(f), {
         message: 'La fecha de fabricación no puede ser futura',
       }),
-    fechaVencimiento: z
-      .string({ required_error: 'La fecha de vencimiento es obligatoria' })
-      .min(1, 'La fecha de vencimiento es obligatoria')
-      .regex(FECHA_REGEX, 'Formato: MM/AAAA o DD/MM/AAAA'),
+    // Se valida abajo: no se pide si el lote no tiene vencimiento (ej. agua destilada).
+    fechaVencimiento: z.string().optional(),
+    // La primera fecha es la de muestreo del análisis, no la de fabricación.
+    fechaEsMuestreo: z.boolean().optional(),
+    // Sin vencimiento: el backend guarda e imprime "NO APLICA".
+    sinVencimiento: z.boolean().optional(),
     detalle: z
       .string()
       .max(500, 'El detalle no puede superar los 500 caracteres')
@@ -61,12 +63,21 @@ export const loteSchema = z
       })
       .min(1, 'Selecciona un fabricante'),
   })
-  .refine(
-    (data) => anioDe(data.fechaVencimiento) >= anioDe(data.fechaFabricacion),
-    {
-      message: 'El año de vencimiento no puede ser menor al año de fabricación',
-      path: ['fechaVencimiento'],
+  .superRefine((data, ctx) => {
+    if (data.sinVencimiento) return
+    const venc = (data.fechaVencimiento ?? '').trim()
+    const path = ['fechaVencimiento']
+    if (venc === '') {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message: 'La fecha de vencimiento es obligatoria' })
+    } else if (!FECHA_REGEX.test(venc)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message: 'Formato: MM/AAAA o DD/MM/AAAA' })
+    } else if (FECHA_REGEX.test(data.fechaFabricacion) && anioDe(venc) < anioDe(data.fechaFabricacion)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: 'El año de vencimiento no puede ser menor al año de fabricación',
+      })
     }
-  )
+  })
 
 export type LoteFormValues = z.infer<typeof loteSchema>

@@ -442,7 +442,9 @@ function abrirCoaEnPestana() {
             <VencimientoBadge :fecha="detalleLote.fechaVencimiento" />
           </div>
           <div>
-            <p class="text-muted-foreground">Fecha de fabricación</p>
+            <p class="text-muted-foreground">
+              {{ detalleLote.fechaEsMuestreo ? "Fecha de muestreo" : "Fecha de fabricación" }}
+            </p>
             <p class="font-medium">{{ detalleLote.fechaFabricacion }}</p>
           </div>
           <div>
