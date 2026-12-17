@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useUsuarioActual } from './useUsuarioActual'
 import type { Carpeta, NodoRuta, TipoArchivoDocumento } from './useCarpetas'
 import type { AccesoDocumentoAcciones, AccesoISO } from '~/utils/permisos'
+import { esRaizIso } from '~/utils/obsoleto'
 
 /** Para resolver acceso solo importa el tipo, no el resto del Archivo. */
 type ArchivoConTipo = { tipo: TipoArchivoDocumento }
@@ -190,6 +191,20 @@ export function useAccesoKpisIso() {
     return accesosDeCarpeta(carpeta, cadena).puedeEliminar
   }
 
+  /**
+   * Pasar a Obsoleto: solo documentos de la raíz de ISO, y lo hace quien gestiona
+   * Obsoleto (o esAdmin) sobre un documento que ve. Espeja puedePasarAObsoleto del backend.
+   */
+  function puedePasarAObsoleto(
+    archivo: ArchivoConTipo,
+    carpeta: Carpeta,
+    cadena: CadenaCarpetas = [],
+  ): boolean {
+    if (!esRaizIso(carpeta)) return false
+    if (esAdmin.value) return true
+    return accesoIso.value.gestionaObsoleto && puedeVerArchivo(archivo, carpeta, cadena)
+  }
+
   return {
     accesoIso,
     accesoIndicador,
@@ -204,5 +219,6 @@ export function useAccesoKpisIso() {
     puedeVerArchivo,
     puedeDescargarArchivo,
     puedeEliminarArchivo,
+    puedePasarAObsoleto,
   }
 }

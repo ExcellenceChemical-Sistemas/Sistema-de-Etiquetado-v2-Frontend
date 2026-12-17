@@ -10,6 +10,8 @@ import {
   Trash2,
   Upload,
   ChevronRight,
+  Archive,
+  Search,
 } from "@lucide/vue";
 import Spinner from "~/components/ui/Spinner.vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
@@ -17,6 +19,8 @@ import type { Archivo, NodoRuta, TipoArchivoDocumento } from '~/composables/useC
 import { visorDeDocumento } from '~/utils/visorDocumento'
 import { carpetaAceptaDocumentos } from '~/utils/carpetaAceptaDocumentos'
 import { toast } from 'vue-sonner'
+import PasarObsoletoDialog from '~/components/kpis/PasarObsoletoDialog.vue'
+import { etiquetaMotivoObsoleto, filtrarPorNombre } from '~/utils/obsoleto'
 import { useZonaArrastre } from '~/composables/useZonaArrastre'
 import {
   EXTENSIONES_DOCUMENTO_KPIS,
@@ -34,6 +38,7 @@ const {
   puedeVerArchivo,
   puedeDescargarArchivo,
   puedeEliminarArchivo,
+  puedePasarAObsoleto,
   esPdfIso,
 } = useAccesoKpisIso()
 
@@ -162,6 +167,29 @@ function puedeAbrirArchivo(archivo: Archivo) {
   const carpeta = contenido.value.carpeta
   if (!puedeVerArchivo(archivo, carpeta, ruta.value)) return false
   return esPdfIso(archivo, carpeta) || puedeDescargarArchivo(archivo, carpeta, ruta.value)
+}
+
+// --- Obsoleto ---
+// La carpeta Obsoleto se lee como historial: columnas de motivo, quién y cuándo,
+// lo último arriba (así lo ordena el backend) y búsqueda por nombre.
+const esCarpetaObsoleto = computed(() => contenido.value?.carpeta.tipo === 'OBSOLETO')
+const busqueda = ref('')
+watch(carpetaId, () => { busqueda.value = '' })
+
+const archivosMostrados = computed(() =>
+  esCarpetaObsoleto.value ? filtrarPorNombre(archivosVisibles.value, busqueda.value) : archivosVisibles.value,
+)
+
+const dialogoObsoleto = ref(false)
+const archivoParaObsoleto = ref<Archivo | null>(null)
+
+function pedirPasoObsoleto(archivo: Archivo) {
+  archivoParaObsoleto.value = archivo
+  dialogoObsoleto.value = true
+}
+
+function puedeMoverAObsoleto(archivo: Archivo) {
+  return contenido.value ? puedePasarAObsoleto(archivo, contenido.value.carpeta, ruta.value) : false
 }
 
 const vacia = computed(
@@ -446,22 +474,48 @@ async function eliminarArchivo(archivoId: number) {
         </NuxtLink>
       </div>
 
+      <!-- Búsqueda en Obsoleto -->
+      <div v-if="esCarpetaObsoleto && archivosVisibles.length" class="relative shrink-0 sm:max-w-sm">
+        <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          v-model="busqueda"
+          type="search"
+          placeholder="Buscar por nombre"
+          aria-label="Buscar documento obsoleto por nombre"
+          class="pl-8"
+        />
+      </div>
+      <p
+        v-if="esCarpetaObsoleto && archivosVisibles.length && !archivosMostrados.length"
+        class="shrink-0 text-sm text-muted-foreground"
+      >
+        Ningún documento coincide con «{{ busqueda }}».
+      </p>
+
       <!-- Archivos -->
       <ScrollArea
-        v-if="archivosVisibles.length"
+        v-if="archivosMostrados.length"
         class="min-h-0 flex-1 rounded-md border border-border"
       >
         <Table>
           <TableHeader class="sticky top-0 z-10 bg-background">
             <TableRow>
               <TableHead>Documento</TableHead>
-              <TableHead class="w-32">Tipo</TableHead>
-              <TableHead class="w-32">Subido</TableHead>
-              <TableHead class="w-24 text-right">Acciones</TableHead>
+              <template v-if="esCarpetaObsoleto">
+                <TableHead class="w-48">Motivo</TableHead>
+                <TableHead class="w-36">Pasó a obsoleto</TableHead>
+                <TableHead class="w-36">Por</TableHead>
+                <TableHead class="w-28">Subido</TableHead>
+              </template>
+              <template v-else>
+                <TableHead class="w-32">Tipo</TableHead>
+                <TableHead class="w-32">Subido</TableHead>
+              </template>
+              <TableHead class="w-28 text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow v-for="archivo in archivosVisibles" :key="archivo.id">
+            <TableRow v-for="archivo in archivosMostrados" :key="archivo.id">
               <TableCell>
                 <div class="flex items-center gap-2">
                   <component
@@ -471,12 +525,31 @@ async function eliminarArchivo(archivoId: number) {
                   <span class="truncate">{{ archivo.nombre }}</span>
                 </div>
               </TableCell>
-              <TableCell>
-                <Badge variant="secondary">{{ TIPO_LABEL[archivo.tipo] }}</Badge>
-              </TableCell>
-              <TableCell class="text-muted-foreground">
-                {{ formatFecha(archivo.fechaSubida) }}
-              </TableCell>
+              <template v-if="esCarpetaObsoleto">
+                <TableCell>
+                  <Badge variant="secondary">{{ etiquetaMotivoObsoleto(archivo.motivoObsoleto) }}</Badge>
+                  <p v-if="archivo.detalleObsoleto" class="mt-1 text-xs text-muted-foreground">
+                    {{ archivo.detalleObsoleto }}
+                  </p>
+                </TableCell>
+                <TableCell class="text-muted-foreground">
+                  {{ formatFecha(archivo.obsoletoEn) }}
+                </TableCell>
+                <TableCell class="text-muted-foreground">
+                  {{ archivo.obsoletoPorNombre ?? '—' }}
+                </TableCell>
+                <TableCell class="text-muted-foreground">
+                  {{ formatFecha(archivo.fechaSubida) }}
+                </TableCell>
+              </template>
+              <template v-else>
+                <TableCell>
+                  <Badge variant="secondary">{{ TIPO_LABEL[archivo.tipo] }}</Badge>
+                </TableCell>
+                <TableCell class="text-muted-foreground">
+                  {{ formatFecha(archivo.fechaSubida) }}
+                </TableCell>
+              </template>
               <TableCell class="text-right">
                 <Button
                   v-if="puedeAbrirArchivo(archivo)"
@@ -487,6 +560,16 @@ async function eliminarArchivo(archivoId: number) {
                 >
                   <Eye v-if="tieneVisor(archivo)" class="h-4 w-4" />
                   <Download v-else class="h-4 w-4" />
+                </Button>
+                <Button
+                  v-if="puedeMoverAObsoleto(archivo)"
+                  variant="ghost"
+                  size="icon"
+                  title="Pasar a Obsoleto"
+                  aria-label="Pasar a Obsoleto"
+                  @click="pedirPasoObsoleto(archivo)"
+                >
+                  <Archive class="h-4 w-4" />
                 </Button>
                 <Button
                   v-if="puedeEliminarArchivo(archivo, contenido.carpeta, ruta)"
@@ -501,6 +584,7 @@ async function eliminarArchivo(archivoId: number) {
                 <span
                   v-if="
                     !puedeAbrirArchivo(archivo) &&
+                    !puedeMoverAObsoleto(archivo) &&
                     !puedeEliminarArchivo(archivo, contenido.carpeta, ruta)
                   "
                   class="text-xs text-muted-foreground"
@@ -513,5 +597,11 @@ async function eliminarArchivo(archivoId: number) {
         </Table>
       </ScrollArea>
     </template>
+
+    <PasarObsoletoDialog
+      v-model:open="dialogoObsoleto"
+      :archivo="archivoParaObsoleto"
+      @movido="cargar()"
+    />
   </div>
 </template>
