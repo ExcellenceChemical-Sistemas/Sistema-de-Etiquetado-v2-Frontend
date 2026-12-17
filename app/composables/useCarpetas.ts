@@ -15,6 +15,9 @@ export interface Carpeta {
 /** Espeja el enum TipoArchivoDocumento del backend. */
 export type TipoArchivoDocumento = 'PDF' | 'WORD' | 'EXCEL' | 'POWERPOINT'
 
+/** Espeja el enum MotivoObsoleto del backend. Etiquetas en utils/obsoleto.ts. */
+export type MotivoObsoleto = 'NUEVA_VERSION' | 'ELIMINADO' | 'FUSIONADO' | 'CAMBIO_CODIGO' | 'OTRO'
+
 export interface Archivo {
   id: number
   carpetaId: number
@@ -22,6 +25,11 @@ export interface Archivo {
   tipo: TipoArchivoDocumento
   storagePath: string
   fechaSubida: string
+  /** Se llenan cuando el documento pasó de la raíz de ISO a Obsoleto. */
+  obsoletoEn?: string | null
+  motivoObsoleto?: MotivoObsoleto | null
+  detalleObsoleto?: string | null
+  obsoletoPorNombre?: string | null
 }
 
 /**
@@ -91,6 +99,12 @@ export function useArchivos() {
   const eliminar = (archivoId: number) =>
     api.delete(`/archivos/${archivoId}`).then((r) => r.data)
 
+  /** Mueve un documento vigente de la raíz de ISO a Obsoleto (no lo borra). */
+  const pasarAObsoleto = (archivoId: number, motivo: MotivoObsoleto, detalle?: string) =>
+    api
+      .post<Archivo>(`/archivos/${archivoId}/obsoleto`, { motivo, detalle: detalle?.trim() || undefined })
+      .then((r) => r.data)
+
   const obtenerUrl = (archivoId: number) =>
     api.get<{ url: string }>(`/archivos/${archivoId}/url`).then((r) => r.data.url)
 
@@ -113,5 +127,5 @@ export function useArchivos() {
       .get<ArrayBuffer>(`/archivos/${archivoId}/contenido`, { responseType: 'arraybuffer' })
       .then((r) => r.data)
 
-  return { subir, eliminar, obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf }
+  return { subir, eliminar, pasarAObsoleto, obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf }
 }

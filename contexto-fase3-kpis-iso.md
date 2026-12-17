@@ -46,6 +46,15 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   "Subir documento" en el año, INDICADORES, los procesos ni los períodos).
 - `gestionaObsoleto` sigue siendo un único flag que acopla ver+editar la carpeta Obsoleto — no
   se desglosó en los 5 booleanos porque es de uso poco frecuente.
+- **Pasar a Obsoleto** (2026-12-17): un documento de la raíz de `ISO-SGC-<año>` deja de estar vigente
+  con `POST /archivos/:id/obsoleto` `{ motivo, detalle? }` (botón con ícono de archivo en la tabla). Se
+  **mueve** el mismo `Archivo` a la carpeta Obsoleto de su año (mismo `storagePath`, `subidoPor` y
+  `fechaSubida`) y guarda `obsoletoEn`, `motivoObsoleto` (`NUEVA_VERSION`, `ELIMINADO`, `FUSIONADO`,
+  `CAMBIO_CODIGO`, `OTRO`; `OTRO` exige `detalle`) y `obsoletoPorId`/`obsoletoPorNombre` (copiado, sin FK).
+  Lo puede hacer `esAdmin` o quien tiene `gestionaObsoleto` y ve el archivo — no pide `puedeEliminar`,
+  porque no se borra nada. Solo desde la raíz de ISO (ni KPIs ni lo que ya está en Obsoleto); no hay
+  vuelta atrás desde el sistema. Obsoleto se lista por `obsoletoEn` descendente, con columnas de
+  motivo/quién/cuándo y búsqueda por nombre.
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
   nombre, avatar) en vez del `GET /usuarios` completo, que expone permisos de otros módulos.
 
