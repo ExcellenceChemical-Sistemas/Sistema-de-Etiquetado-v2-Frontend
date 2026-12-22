@@ -62,6 +62,12 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   `GET /documentos/actividad` (filtros desde/hasta en hora Perú, usuario, acción, texto; paginado en el servidor,
   hasta 5000 por pedido para el Excel) con `EsAdminKpisGuard`: lo ven `esAdmin` y `esAdminKpis`. Pantalla
   `/kpis/actividad` (botón "Registro de actividad" en `/kpis`). No registra lo que copia "Crear año".
+- **Lista maestra** (2026-12-22): `GET /documentos/lista-maestra?anio=` (`ListaMaestraService`, mismo `EsAdminKpisGuard`;
+  sin `anio`, el más nuevo) devuelve los años con raíz ISO, los documentos vigentes del año (archivos de la raíz
+  `ISO-SGC-<año>`) y los de su Obsoleto con motivo/quién/cuándo. Solo nombre, tipo, fecha y quién subió: nunca
+  `storagePath` ni el contenido. Pantalla `/kpis/lista-maestra` (botón "Lista maestra" en `/kpis`); el Excel trae
+  la lista completa del año en dos hojas (Vigentes numerados y Obsoletos), sin los filtros de pantalla. No hay
+  código ni versión por documento: van dentro del nombre del archivo.
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
   nombre, avatar) en vez del `GET /usuarios` completo, que expone permisos de otros módulos.
 

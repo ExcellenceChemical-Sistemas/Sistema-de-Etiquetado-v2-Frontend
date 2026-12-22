@@ -147,8 +147,9 @@ the user. It is only kept in the dialog's state and cleared on close.
    via `gestionaObsoleto`, in ISO Word/Excel/PowerPoint need `puedeEditar` on top of `puedeVer`,
    and a non-admin can never delete an ISO PDF.
 
-`/kpis/actividad` (document activity log, `useActividadDocumentos`, `utils/actividadDocumentos.ts`) is gated by
-`RUTAS_ADMIN_O_ADMIN_KPIS` in `rutasPermisos.ts`: `esAdmin` or `esAdminKpis`. The Word/Excel viewer asks
+`/kpis/actividad` (document activity log, `useActividadDocumentos`, `utils/actividadDocumentos.ts`) and `/kpis/lista-maestra`
+(ISO master document list, `useListaMaestra`, `utils/listaMaestra.ts`) are gated by `RUTAS_ADMIN_O_ADMIN_KPIS` in
+`rutasPermisos.ts`: `esAdmin` or `esAdminKpis`. The Word/Excel viewer asks
 `obtenerUrl(id, 'ver')` so the backend logs it as opened, not downloaded.
 
 Gating a new route means touching **three** places: the `RUTA_PERMISO` table in

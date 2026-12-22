@@ -56,6 +56,12 @@ describe('rutaPermitida', () => {
     expect(rutaPermitida('/lotes', u, false)).toBe(false)
   })
 
+  it('/kpis/lista-maestra: admin general o Admin de KPIs, nadie más', () => {
+    expect(rutaPermitida('/kpis/lista-maestra', usuario(), false)).toBe(false)
+    expect(rutaPermitida('/kpis/lista-maestra', usuario({ esAdminKpis: true }), false)).toBe(true)
+    expect(rutaPermitida('/kpis/lista-maestra', usuario({ esAdmin: true }), true)).toBe(true)
+  })
+
   it('/kpis/actividad: admin general o Admin de KPIs, nadie más', () => {
     expect(rutaPermitida('/kpis/actividad', usuario(), false)).toBe(false)
     expect(rutaPermitida('/kpis/actividad', usuario({ esAdminKpis: true }), false)).toBe(true)
