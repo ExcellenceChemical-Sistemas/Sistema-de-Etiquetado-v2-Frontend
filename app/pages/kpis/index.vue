@@ -1,8 +1,11 @@
 <!-- pages/kpis/index.vue -->
 <script setup lang="ts">
-import { FolderKanban, ChevronRight, History, ListChecks } from "@lucide/vue";
+import { ChartColumn, ChevronRight, FileText, FolderKanban, History, ListChecks } from "@lucide/vue";
+import { agruparRaicesPorAnio } from '~/utils/aniosKpis'
+import type { Carpeta } from '~/composables/useCarpetas'
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import NuevoAnioDialog from '~/components/kpis/NuevoAnioDialog.vue'
+import EliminarAnioDialog from '~/components/kpis/EliminarAnioDialog.vue'
 
 const { listarRaices } = useCarpetas()
 const { cargar: cargarUsuarioActual, esAdmin, usuarioActual } = useUsuarioActual()
@@ -30,6 +33,26 @@ async function recargarRaices() {
  * archivosVisibles en [id].vue.
  */
 const raicesVisibles = computed(() => raices.value.filter((r) => puedeVerCarpeta(r)))
+
+/** Un bloque por año (el más nuevo arriba) con sus indicadores y su ISO lado a lado. */
+const grupos = computed(() => agruparRaicesPorAnio(raicesVisibles.value))
+
+/**
+ * "Eliminar año" (deshacer un "Crear año" por error): solo admin, solo el año más
+ * nuevo y solo si queda otro. Se mira sobre todas las raíces, no las visibles.
+ */
+const anioEliminable = computed(() => {
+  if (!esAdmin.value) return null
+  const anios = agruparRaicesPorAnio(raices.value).anios
+  return anios.length > 1 ? anios[0]!.anio : null
+})
+
+/** Cómo se presenta cada raíz dentro de su año. */
+function tarjeta(raiz: Carpeta) {
+  return raiz.modulo === 'KPIS'
+    ? { titulo: 'Indicadores (KPIs)', icono: ChartColumn }
+    : { titulo: 'Documentación ISO', icono: FileText }
+}
 </script>
 
 <template>
@@ -77,36 +100,70 @@ const raicesVisibles = computed(() => raices.value.filter((r) => puedeVerCarpeta
       No hay carpetas disponibles.
     </p>
 
-    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <NuxtLink
-        v-for="raiz in raicesVisibles"
-        :key="raiz.id"
-        :to="`/kpis/${raiz.id}`"
-        class="group"
+    <div v-else class="space-y-6">
+      <section
+        v-for="grupo in grupos.anios"
+        :key="grupo.anio"
+        class="space-y-2"
+        :aria-labelledby="`anio-${grupo.anio}`"
       >
-        <Card
-          class="h-full transition-colors hover:border-primary/40 hover:bg-muted/40"
-        >
-          <CardHeader>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 items-start gap-3">
-                <div class="shrink-0 rounded-md bg-primary/10 p-2">
-                  <FolderKanban class="h-5 w-5 text-primary" />
-                </div>
-                <div class="min-w-0 space-y-1">
-                  <CardTitle class="truncate text-base">
-                    {{ raiz.nombre }}
-                  </CardTitle>
+        <div class="flex items-center justify-between gap-2">
+          <h2 :id="`anio-${grupo.anio}`" class="text-lg font-semibold">{{ grupo.anio }}</h2>
+          <EliminarAnioDialog
+            v-if="grupo.anio === anioEliminable"
+            :anio="grupo.anio"
+            @eliminado="recargarRaices"
+          />
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <template v-for="raiz in [grupo.kpis, grupo.iso]" :key="raiz?.id ?? 'vacio'">
+            <NuxtLink v-if="raiz" :to="`/kpis/${raiz.id}`" class="group">
+              <Card class="h-full transition-colors hover:border-primary/40 hover:bg-muted/40">
+                <CardHeader>
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <div class="shrink-0 rounded-md bg-primary/10 p-2">
+                        <component :is="tarjeta(raiz).icono" class="h-5 w-5 text-primary" />
+                      </div>
+                      <div class="min-w-0">
+                        <CardTitle class="truncate text-base">{{ tarjeta(raiz).titulo }}</CardTitle>
+                        <p class="truncate text-sm text-muted-foreground">{{ raiz.nombre }}</p>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      class="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                    />
+                  </div>
+                </CardHeader>
+              </Card>
+            </NuxtLink>
+          </template>
+        </div>
+      </section>
+
+      <section v-if="grupos.otras.length" class="space-y-2">
+        <h2 class="text-lg font-semibold">Otras carpetas</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <NuxtLink
+            v-for="raiz in grupos.otras"
+            :key="raiz.id"
+            :to="`/kpis/${raiz.id}`"
+            class="group"
+          >
+            <Card class="h-full transition-colors hover:border-primary/40 hover:bg-muted/40">
+              <CardHeader>
+                <div class="flex items-center gap-3">
+                  <div class="shrink-0 rounded-md bg-primary/10 p-2">
+                    <FolderKanban class="h-5 w-5 text-primary" />
+                  </div>
+                  <CardTitle class="truncate text-base">{{ raiz.nombre }}</CardTitle>
                   <Badge variant="secondary">{{ raiz.modulo }}</Badge>
                 </div>
-              </div>
-              <ChevronRight
-                class="h-4 w-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary"
-              />
-            </div>
-          </CardHeader>
-        </Card>
-      </NuxtLink>
+              </CardHeader>
+            </Card>
+          </NuxtLink>
+        </div>
+      </section>
     </div>
   </div>
 </template>

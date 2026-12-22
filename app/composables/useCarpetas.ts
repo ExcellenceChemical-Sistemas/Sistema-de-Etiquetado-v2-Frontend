@@ -71,7 +71,16 @@ export function useCarpetas() {
       .post<ResultadoClonadoAnio>('/carpetas/anios', { anio, anioOrigen })
       .then((r) => r.data)
 
-  return { listarRaices, listarContenido, obtenerRuta, clonarAnio }
+  /**
+   * Deshace un "Crear año" hecho por error (solo esAdmin). El backend solo lo
+   * permite con el año más nuevo, si queda otro y si nadie trabajó en él.
+   */
+  const eliminarAnio = (anio: number) =>
+    api
+      .delete<{ anio: number; documentosBorrados: number }>(`/carpetas/anios/${anio}`)
+      .then((r) => r.data)
+
+  return { listarRaices, listarContenido, obtenerRuta, clonarAnio, eliminarAnio }
 }
 
 export interface ResultadoClonadoAnio {

@@ -39,3 +39,37 @@ export function anioSugerido(
   const ultimo = anios[anios.length - 1]!
   return { anio: ultimo + 1, origen: ultimo }
 }
+
+/** Las dos raíces de un mismo año, para mostrarlas juntas en /kpis. */
+export interface AnioRaices<T extends Raiz> {
+  anio: number
+  kpis: T | null
+  iso: T | null
+}
+
+/**
+ * Agrupa las raíces por año, del más nuevo al más viejo, con KPIs e ISO de cada
+ * año lado a lado (ordenadas solo por nombre quedaban "2026, 2027, ISO-SGC-2026…"
+ * y los años se mezclaban). Lo que no sigue el esquema va aparte, en `otras`.
+ */
+export function agruparRaicesPorAnio<T extends Raiz>(
+  raices: T[],
+): { anios: AnioRaices<T>[]; otras: T[] } {
+  const porAnio = new Map<number, AnioRaices<T>>()
+  const otras: T[] = []
+  for (const r of raices) {
+    const anio = anioDeRaiz(r)
+    if (anio === null) {
+      otras.push(r)
+      continue
+    }
+    const grupo = porAnio.get(anio) ?? { anio, kpis: null, iso: null }
+    if (r.modulo === 'KPIS') grupo.kpis = r
+    else grupo.iso = r
+    porAnio.set(anio, grupo)
+  }
+  return {
+    anios: [...porAnio.values()].sort((a, b) => b.anio - a.anio),
+    otras,
+  }
+}

@@ -119,6 +119,11 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
    los RI/DS de KPIs (cada año arranca su medición vacía) ni el contenido de Obsoleto (queda
    como historial de su año). 409 si el año ya existe (aunque sea una sola raíz), 404 si no
    existe la raíz ISO de origen; si una copia falla a la mitad se deshace lo creado.
+   Un año creado por error se deshace con `DELETE /carpetas/anios/:anio` (botón "Eliminar año" en `/kpis`, solo
+   `esAdmin`): solo el año más nuevo, nunca el único, y solo si nadie trabajó en él (ningún archivo en sus
+   indicadores ni en Obsoleto, y ningún `SUBIDO`/`PASADO_A_OBSOLETO`/`REVISADO` en el registro de actividad).
+   Borra las raíces (cascada) y después, de mejor esfuerzo, las copias en Storage que ninguna otra fila use.
+   `/kpis` muestra un bloque por año (el más nuevo arriba) con Indicadores e ISO lado a lado.
 4. ~~Naming de las subcarpetas trimestrales/semestrales~~ — **hecho** (2026-12-14): mismo formato
    que los meses, `1.TRIMESTRE (ENE-MAR)` … `4.TRIMESTRE (OCT-DIC)` y `1.SEMESTRE (ENE-JUN)` /
    `2.SEMESTRE (JUL-DIC)` (`estructura-anual.ts`). Las carpetas de 2026 se renombraron con la
