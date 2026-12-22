@@ -1,11 +1,13 @@
 <!-- pages/kpis/index.vue -->
 <script setup lang="ts">
-import { FolderKanban, ChevronRight } from "@lucide/vue";
+import { FolderKanban, ChevronRight, History } from "@lucide/vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import NuevoAnioDialog from '~/components/kpis/NuevoAnioDialog.vue'
 
 const { listarRaices } = useCarpetas()
-const { cargar: cargarUsuarioActual, esAdmin } = useUsuarioActual()
+const { cargar: cargarUsuarioActual, esAdmin, usuarioActual } = useUsuarioActual()
+/** El registro de actividad lo revisa quien gestiona accesos (ver rutasPermisos.ts). */
+const veActividad = computed(() => esAdmin.value || usuarioActual.value?.esAdminKpis === true)
 const { puedeVerCarpeta } = useAccesoKpisIso()
 
 const raices = ref<Awaited<ReturnType<typeof listarRaices>>>([])
@@ -39,8 +41,16 @@ const raicesVisibles = computed(() => raices.value.filter((r) => puedeVerCarpeta
           Indicadores por proceso y documentación del sistema de gestión
         </p>
       </div>
-      <!-- Solo esAdmin: crea contenido en todo el módulo (esAdminKpis no alcanza) -->
-      <NuevoAnioDialog v-if="esAdmin && !cargando" :raices="raices" @creado="recargarRaices" />
+      <div v-if="!cargando" class="flex flex-wrap items-center gap-2">
+        <Button v-if="veActividad" variant="outline" as-child>
+          <NuxtLink to="/kpis/actividad">
+            <History class="mr-2 h-4 w-4" />
+            Registro de actividad
+          </NuxtLink>
+        </Button>
+        <!-- Solo esAdmin: crea contenido en todo el módulo (esAdminKpis no alcanza) -->
+        <NuevoAnioDialog v-if="esAdmin" :raices="raices" @creado="recargarRaices" />
+      </div>
     </div>
 
     <div v-if="cargando" class="grid grid-cols-1 gap-4 sm:grid-cols-2">

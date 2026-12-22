@@ -56,6 +56,14 @@ describe('rutaPermitida', () => {
     expect(rutaPermitida('/lotes', u, false)).toBe(false)
   })
 
+  it('/kpis/actividad: admin general o Admin de KPIs, nadie más', () => {
+    expect(rutaPermitida('/kpis/actividad', usuario(), false)).toBe(false)
+    expect(rutaPermitida('/kpis/actividad', usuario({ esAdminKpis: true }), false)).toBe(true)
+    expect(rutaPermitida('/kpis/actividad', usuario({ esAdmin: true }), true)).toBe(true)
+    // el resto de /kpis sigue libre a nivel de ruta (lo filtra el acceso por carpeta)
+    expect(rutaPermitida('/kpis/12', usuario(), false)).toBe(true)
+  })
+
   it('/ausencias no tiene Recurso propio: solo el admin general entra, ni el Admin de KPIs', () => {
     expect(rutaPermitida('/ausencias', usuario(), false)).toBe(false)
     expect(rutaPermitida('/ausencias', usuario({ esAdminKpis: true }), false)).toBe(false)

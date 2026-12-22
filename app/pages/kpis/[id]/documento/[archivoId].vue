@@ -143,7 +143,7 @@ watch(
       // puedeDescargar, así que siguen con su URL.
       if (visor.value === 'pdf') pdfDatos.value = await obtenerContenidoPdf(archivoId.value)
       else if (esPowerPoint.value) url.value = await obtenerUrlVistaPdf(archivoId.value)
-      else url.value = await obtenerUrl(archivoId.value)
+      else url.value = await obtenerUrl(archivoId.value, 'ver')
     } catch (e: any) {
       // mismo motivo que en cargar(): si esto falla sin atajar, el visor se
       // queda con el spinner puesto y sin manera de reintentar

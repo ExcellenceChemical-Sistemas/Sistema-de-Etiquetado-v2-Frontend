@@ -40,7 +40,7 @@ useHead({ title: 'Política de privacidad — Excellence Chemical' })
     <ul>
       <li>Nombre, correo electrónico y, si la persona quiere, una foto de perfil.</li>
       <li>Datos de acceso: la contraseña la gestiona el proveedor de autenticación y se guarda cifrada; si activas el segundo factor, también su configuración.</li>
-      <li>Registro de acciones dentro del sistema (por ejemplo, etiquetas generadas, cambios de permisos y de estado de pedidos).</li>
+      <li>Registro de acciones dentro del sistema (por ejemplo, etiquetas generadas, cambios de permisos y de estado de pedidos, y quién subió, abrió, descargó, eliminó o pasó a obsoleto cada documento de KPIs e ISO).</li>
       <li>Finalidad: permitir el acceso seguro, aplicar permisos y mantener la trazabilidad interna.</li>
     </ul>
     <p><strong>Clientes</strong></p>
@@ -85,6 +85,7 @@ useHead({ title: 'Política de privacidad — Excellence Chemical' })
     <h2>6. Cuánto tiempo los conservamos</h2>
     <ul>
       <li>Cuentas de personal: mientras estén activas. Al desactivar una cuenta se conserva su historial de acciones.</li>
+      <li>Registro de actividad de los documentos de KPIs e ISO: se conserva como evidencia del sistema de gestión de calidad y no se borra desde el sistema.</li>
       <li>Clientes y pedidos: mientras dure la relación comercial y durante los plazos que exijan las normas aplicables.</li>
       <li>Enlace de seguimiento de un pedido: deja de abrirse un tiempo después de la entrega (90 días por defecto).</li>
       <li>Imágenes de etiquetas enviadas a imprimir: se eliminan automáticamente a los pocos días.</li>
