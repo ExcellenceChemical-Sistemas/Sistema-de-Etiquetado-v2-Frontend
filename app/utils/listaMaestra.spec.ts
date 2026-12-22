@@ -5,6 +5,8 @@ import {
   etiquetaTipo,
   filtrarDocumentos,
   ordenarPorRevision,
+  textoLectura,
+  contarConLecturaPendiente,
   type DocumentoListaMaestra,
   type DocumentoVigente,
 } from './listaMaestra'
@@ -57,6 +59,7 @@ describe('revisión anual', () => {
     ultimaRevisionPorNombre: null,
     proximaRevision,
     estadoRevision,
+    lectura: { requeridos: 0, confirmados: 0, pendientes: [], confirmaciones: [] },
   })
   const lista = [
     v(1, 'AL_DIA', '2027-06-01T00:00:00.000Z'),
@@ -71,5 +74,29 @@ describe('revisión anual', () => {
 
   it('cuenta por estado', () => {
     expect(contarPorEstadoRevision(lista)).toEqual({ VENCIDA: 2, POR_VENCER: 1, AL_DIA: 1 })
+  })
+})
+
+describe('confirmación de lectura', () => {
+  const lectura = (requeridos: number, pendientes: string[]) => ({
+    requeridos,
+    confirmados: requeridos - pendientes.length,
+    pendientes: pendientes.map((nombre, i) => ({ id: i + 1, nombre })),
+    confirmaciones: [],
+  })
+
+  it('texto "N de M", o guion si nadie lo tiene que leer', () => {
+    expect(textoLectura(lectura(5, ['Ana', 'Beto']))).toBe('3 de 5')
+    expect(textoLectura(lectura(0, []))).toBe('—')
+  })
+
+  it('cuenta los documentos que alguien todavía no leyó', () => {
+    const base = { ...doc(1, 'A.pdf', 'PDF'), ultimaRevisionEn: null, ultimaRevisionPorNombre: null, proximaRevision: '2027-01-01', estadoRevision: 'AL_DIA' as const }
+    const docsL: DocumentoVigente[] = [
+      { ...base, id: 1, lectura: lectura(3, ['Ana']) },
+      { ...base, id: 2, lectura: lectura(3, []) },
+      { ...base, id: 3, lectura: lectura(0, []) },
+    ]
+    expect(contarConLecturaPendiente(docsL)).toBe(1)
   })
 })

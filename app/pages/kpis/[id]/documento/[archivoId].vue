@@ -1,6 +1,7 @@
 <!-- pages/kpis/[id]/documento/[archivoId].vue -->
 <script setup lang="ts">
-import { ArrowLeft } from "@lucide/vue";
+import { ArrowLeft, BookOpenCheck, CheckCheck, Loader2 } from "@lucide/vue";
+import { toast } from "vue-sonner";
 import Spinner from "~/components/ui/Spinner.vue";
 import VisorPdf from "~/components/pdf/VisorPdf.vue";
 import VisorWord from "~/components/documentos/VisorWord.vue";
@@ -14,7 +15,7 @@ const carpetaId = computed(() => Number(route.params.id))
 const archivoId = computed(() => Number(route.params.archivoId))
 
 const { listarContenido, obtenerRuta } = useCarpetas()
-const { obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf } = useArchivos()
+const { obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf, confirmarLectura, pendientesLectura } = useArchivos()
 const { cargar: cargarUsuarioActual } = useUsuarioActual()
 const { puedeVerArchivo, puedeDescargarArchivo, esPdfIso } = useAccesoKpisIso()
 
@@ -80,6 +81,42 @@ async function cargar() {
 }
 
 watch([carpetaId, archivoId], cargar, { immediate: true })
+
+// --- Confirmación de lectura (documentos vigentes de ISO) ---
+/** Este documento está entre los que el usuario tiene que leer y no confirmó. */
+const porLeer = ref(false)
+/** Recién confirmado en esta visita: se muestra "Leído" en vez del botón. */
+const leido = ref(false)
+const confirmando = ref(false)
+
+watch(
+  archivoId,
+  async (id) => {
+    porLeer.value = false
+    leido.value = false
+    try {
+      const r = await pendientesLectura()
+      porLeer.value = r.documentos.some((d) => d.id === id)
+    } catch {
+      // sin el aviso no se pierde nada: el documento se ve igual
+    }
+  },
+  { immediate: true },
+)
+
+async function confirmar() {
+  confirmando.value = true
+  try {
+    await confirmarLectura(archivoId.value)
+    leido.value = true
+    porLeer.value = false
+    toast.success('Lectura confirmada')
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? 'No se pudo confirmar la lectura')
+  } finally {
+    confirmando.value = false
+  }
+}
 
 // --- Guard: el mismo puedeVerArchivo que filtra la tabla en la carpeta ---
 // Sin `!denegado`, un 403 (que deja `archivo` en null) caía acá y mostraba
@@ -169,9 +206,27 @@ watch(
           <ArrowLeft class="h-4 w-4" />
         </NuxtLink>
       </Button>
-      <h1 class="truncate pr-8 text-lg font-semibold">
+      <h1 class="min-w-0 flex-1 truncate pr-2 text-lg font-semibold">
         {{ archivo?.nombre ?? "Documento" }}
       </h1>
+      <Button
+        v-if="porLeer && accesoOk"
+        size="sm"
+        class="shrink-0"
+        :disabled="confirmando"
+        @click="confirmar"
+      >
+        <Loader2 v-if="confirmando" class="h-4 w-4 animate-spin" />
+        <BookOpenCheck v-else class="h-4 w-4" />
+        Confirmar lectura
+      </Button>
+      <span
+        v-else-if="leido"
+        class="inline-flex shrink-0 items-center gap-1 text-sm text-emerald-800 dark:text-emerald-300"
+      >
+        <CheckCheck class="h-4 w-4" />
+        Leído
+      </span>
     </div>
 
     <Separator class="shrink-0" />

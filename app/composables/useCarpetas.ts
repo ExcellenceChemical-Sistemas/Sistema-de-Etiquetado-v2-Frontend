@@ -92,6 +92,12 @@ export interface ResultadoClonadoAnio {
 }
 
 // composables/useCarpetas.ts  (agregar al final del archivo existente)
+/** Respuesta de GET /documentos/lecturas/pendientes. */
+export interface PendientesLectura {
+  raizId: number | null
+  documentos: { id: number; nombre: string; tipo: TipoArchivoDocumento; fechaSubida: string }[]
+}
+
 export function useArchivos() {
   const api = useApi()
 
@@ -142,5 +148,27 @@ export function useArchivos() {
       .get<ArrayBuffer>(`/archivos/${archivoId}/contenido`, { responseType: 'arraybuffer' })
       .then((r) => r.data)
 
-  return { subir, eliminar, pasarAObsoleto, obtenerUrl, obtenerUrlVistaPdf, obtenerContenidoPdf }
+  /** "Lo leí": confirmación de lectura de un documento vigente de ISO. */
+  const confirmarLectura = (archivoId: number) =>
+    api
+      .post<{ archivoId: number; leidoEn: string }>(`/archivos/${archivoId}/leido`)
+      .then((r) => r.data)
+
+  /**
+   * Documentos vigentes de ISO (año más nuevo) que el usuario tiene que leer y no
+   * confirmó. Vacío si no tiene acceso propio a ISO. `raizId` = carpeta ISO-SGC-<año>.
+   */
+  const pendientesLectura = () =>
+    api.get<PendientesLectura>('/documentos/lecturas/pendientes').then((r) => r.data)
+
+  return {
+    subir,
+    eliminar,
+    pasarAObsoleto,
+    obtenerUrl,
+    obtenerUrlVistaPdf,
+    obtenerContenidoPdf,
+    confirmarLectura,
+    pendientesLectura,
+  }
 }
