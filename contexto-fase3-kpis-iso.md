@@ -55,6 +55,13 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   porque no se borra nada. Solo desde la raíz de ISO (ni KPIs ni lo que ya está en Obsoleto); no hay
   vuelta atrás desde el sistema. Obsoleto se lista por `obsoletoEn` descendente, con columnas de
   motivo/quién/cuándo y búsqueda por nombre.
+- **Registro de actividad** (2026-12-22): cada subir, abrir (visor del sistema), descargar, eliminar y pasar a
+  Obsoleto de un documento queda en `RegistroActividadDocumento` (sin FK, nombre/ruta/usuario copiados; de solo
+  agregar). Lo escribe `ArchivosController` recién cuando la acción salió bien (`ActividadDocumentosService`, nunca
+  bloquea). `GET /archivos/:id/url?para=ver` es el visor de Word/Excel (= abrió); sin `para` es descarga. Se lee en
+  `GET /documentos/actividad` (filtros desde/hasta en hora Perú, usuario, acción, texto; paginado en el servidor,
+  hasta 5000 por pedido para el Excel) con `EsAdminKpisGuard`: lo ven `esAdmin` y `esAdminKpis`. Pantalla
+  `/kpis/actividad` (botón "Registro de actividad" en `/kpis`). No registra lo que copia "Crear año".
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
   nombre, avatar) en vez del `GET /usuarios` completo, que expone permisos de otros módulos.
 

@@ -105,8 +105,14 @@ export function useArchivos() {
       .post<Archivo>(`/archivos/${archivoId}/obsoleto`, { motivo, detalle: detalle?.trim() || undefined })
       .then((r) => r.data)
 
-  const obtenerUrl = (archivoId: number) =>
-    api.get<{ url: string }>(`/archivos/${archivoId}/url`).then((r) => r.data.url)
+  /**
+   * URL firmada del archivo. `para: 'ver'` la pide el visor de Word/Excel del sistema:
+   * el backend la anota como "abrió" en el registro de actividad en vez de "descargó".
+   */
+  const obtenerUrl = (archivoId: number, para?: 'ver') =>
+    api
+      .get<{ url: string }>(`/archivos/${archivoId}/url`, { params: para ? { para } : undefined })
+      .then((r) => r.data.url)
 
   /**
    * PowerPoint convertido a PDF por el backend. La primera vez que se abre una

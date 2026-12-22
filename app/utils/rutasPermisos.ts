@@ -31,6 +31,12 @@ const RUTAS_ADMIN_KPIS = ['/usuarios']
  */
 const RUTAS_SOLO_ADMIN = ['/ausencias']
 
+/**
+ * Rutas de solo admin general o Admin de KPIs, sin Recurso propio. El registro de
+ * actividad de documentos lo revisa quien gestiona los accesos de KPIs/ISO.
+ */
+const RUTAS_ADMIN_O_ADMIN_KPIS = ['/kpis/actividad']
+
 function coincidePrefijo(prefijo: string, path: string) {
   return path === prefijo || path.startsWith(prefijo + '/')
 }
@@ -48,6 +54,9 @@ function permisoDeRuta(path: string) {
 export function rutaPermitida(path: string, usuario: Usuario | null, esAdmin: boolean) {
   if (RUTAS_SOLO_ADMIN.some((prefijo) => coincidePrefijo(prefijo, path))) {
     return esAdmin
+  }
+  if (RUTAS_ADMIN_O_ADMIN_KPIS.some((prefijo) => coincidePrefijo(prefijo, path))) {
+    return esAdmin || usuario?.esAdminKpis === true
   }
 
   const req = permisoDeRuta(path)
