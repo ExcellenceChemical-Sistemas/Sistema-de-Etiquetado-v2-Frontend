@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Archive,
   Search,
+  BookOpenCheck,
 } from "@lucide/vue";
 import Spinner from "~/components/ui/Spinner.vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
@@ -31,7 +32,7 @@ const route = useRoute()
 const carpetaId = computed(() => Number(route.params.id))
 
 const { listarContenido, obtenerRuta } = useCarpetas()
-const { subir, eliminar, obtenerUrl } = useArchivos()
+const { subir, eliminar, obtenerUrl, confirmarLectura, pendientesLectura } = useArchivos()
 const {
   puedeVerCarpeta,
   puedeAdjuntarEnCarpeta,
@@ -90,6 +91,35 @@ async function cargar() {
 }
 
 watch(carpetaId, cargar, { immediate: true })
+
+// --- Confirmación de lectura ---
+// Ids de los documentos de esta carpeta que el usuario tiene que leer y no
+// confirmó. Solo aplica en la carpeta ISO del año más nuevo (raizId).
+const porLeer = ref<Set<number>>(new Set())
+async function cargarPorLeer() {
+  try {
+    const r = await pendientesLectura()
+    porLeer.value =
+      r.raizId === carpetaId.value ? new Set(r.documentos.map((d) => d.id)) : new Set()
+  } catch {
+    porLeer.value = new Set()
+  }
+}
+watch(carpetaId, cargarPorLeer, { immediate: true })
+
+/**
+ * Lo que no se ve en el sistema (.doc/.xls viejos) se descarga, así que no pasa
+ * por el visor, donde está el botón: se confirma desde la fila.
+ */
+async function confirmarDesdeFila(archivo: Archivo) {
+  try {
+    await confirmarLectura(archivo.id)
+    porLeer.value = new Set([...porLeer.value].filter((id) => id !== archivo.id))
+    toast.success('Lectura confirmada')
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? 'No se pudo confirmar la lectura')
+  }
+}
 
 // --- Permisos derivados de la carpeta actual ---
 // Dos caminos hasta el mismo cartel: el 403 del backend (deep-link, sin
@@ -523,6 +553,12 @@ async function eliminarArchivo(archivoId: number) {
                     class="h-4 w-4 shrink-0 text-muted-foreground"
                   />
                   <span class="truncate">{{ archivo.nombre }}</span>
+                  <span
+                    v-if="porLeer.has(archivo.id)"
+                    class="inline-flex shrink-0 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300"
+                  >
+                    Por leer
+                  </span>
                 </div>
               </TableCell>
               <template v-if="esCarpetaObsoleto">
@@ -562,6 +598,16 @@ async function eliminarArchivo(archivoId: number) {
                   <Download v-else class="h-4 w-4" />
                 </Button>
                 <Button
+                  v-if="porLeer.has(archivo.id) && !tieneVisor(archivo)"
+                  variant="ghost"
+                  size="icon"
+                  title="Confirmar lectura"
+                  :aria-label="`Confirmar lectura de ${archivo.nombre}`"
+                  @click="confirmarDesdeFila(archivo)"
+                >
+                  <BookOpenCheck class="h-4 w-4" />
+                </Button>
+                <Button
                   v-if="puedeMoverAObsoleto(archivo)"
                   variant="ghost"
                   size="icon"
@@ -584,6 +630,7 @@ async function eliminarArchivo(archivoId: number) {
                 <span
                   v-if="
                     !puedeAbrirArchivo(archivo) &&
+                    !(porLeer.has(archivo.id) && !tieneVisor(archivo)) &&
                     !puedeMoverAObsoleto(archivo) &&
                     !puedeEliminarArchivo(archivo, contenido.carpeta, ruta)
                   "

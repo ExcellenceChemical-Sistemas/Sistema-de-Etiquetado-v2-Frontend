@@ -30,6 +30,7 @@ function abrirOrigen(n: Notificacion) {
   if (n.pedidoId) navigateTo("/pedidos");
   else if (n.cotizacionId) navigateTo("/cotizaciones");
   else if (n.tipo === "REVISION_DOCUMENTOS") navigateTo("/kpis/lista-maestra");
+  else if (n.tipo === "LECTURA_PENDIENTE") navigateTo("/kpis");
 }
 </script>
 
@@ -83,7 +84,7 @@ function abrirOrigen(n: Notificacion) {
             <button
               type="button"
               class="min-w-0 flex-1 text-left"
-              :class="(n.pedidoId != null || n.cotizacionId != null || n.tipo === 'REVISION_DOCUMENTOS') && 'cursor-pointer'"
+              :class="(n.pedidoId != null || n.cotizacionId != null || n.tipo === 'REVISION_DOCUMENTOS' || n.tipo === 'LECTURA_PENDIENTE') && 'cursor-pointer'"
               @click="abrirOrigen(n)"
             >
               <p class="text-sm" :class="!n.leidaEn && 'font-medium'">{{ n.mensaje }}</p>

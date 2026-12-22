@@ -10,6 +10,7 @@
 import ExcelJS from "exceljs";
 import { ArrowLeft, CalendarCheck, Download, FileText, Search } from "@lucide/vue";
 import MarcarRevisadoDialog from "~/components/kpis/MarcarRevisadoDialog.vue";
+import LecturasDialog from "~/components/kpis/LecturasDialog.vue";
 import { toast } from "vue-sonner";
 import ProgressBar from "~/components/ui/ProgressBar.vue";
 import { agregarHojaTabla, useXlsxExport, type XlsxColumn } from "~/composables/useCsvExport";
@@ -21,11 +22,14 @@ import {
   ESTADOS_REVISION,
   TIPOS_DOCUMENTO,
   claseEstadoRevision,
+  claseLectura,
+  contarConLecturaPendiente,
   contarPorEstadoRevision,
   etiquetaEstadoRevision,
   etiquetaTipo,
   filtrarDocumentos,
   ordenarPorRevision,
+  textoLectura,
   type DocumentoListaMaestra,
   type DocumentoVigente,
   type EstadoRevision,
@@ -47,6 +51,8 @@ const revision = ref<string>(TODOS);
 /** "Próxima revisión" ordena vencidas primero; "Nombre" es el orden de la lista. */
 const orden = ref<"nombre" | "revision">("nombre");
 const buscar = ref("");
+/** Solo los vigentes que alguien todavía no confirmó haber leído. */
+const soloSinLeer = ref(false);
 const cargando = ref(true);
 const error = ref("");
 
@@ -85,7 +91,9 @@ watch(anio, (nuevo) => {
 const tipoFiltro = computed(() => (tipo.value === TODOS ? undefined : (tipo.value as TipoDocumento)));
 const vigentes = computed(() => {
   const filtrados = filtrarDocumentos(datos.value?.vigentes ?? [], buscar.value, tipoFiltro.value).filter(
-    (d) => revision.value === TODOS || d.estadoRevision === (revision.value as EstadoRevision),
+    (d) =>
+      (revision.value === TODOS || d.estadoRevision === (revision.value as EstadoRevision)) &&
+      (!soloSinLeer.value || d.lectura.pendientes.length > 0),
   );
   return orden.value === "revision" ? ordenarPorRevision(filtrados) : filtrados;
 });
@@ -94,12 +102,29 @@ const filas = computed<(DocumentoVigente | DocumentoObsoleto)[]>(() =>
   vista.value === "vigentes" ? vigentes.value : obsoletos.value,
 );
 const resumen = computed(() => contarPorEstadoRevision(datos.value?.vigentes ?? []));
-const hayFiltros = computed(() => !!buscar.value.trim() || tipo.value !== TODOS || revision.value !== TODOS);
+const conLecturaPendiente = computed(() => contarConLecturaPendiente(datos.value?.vigentes ?? []));
+const hayFiltros = computed(
+  () => !!buscar.value.trim() || tipo.value !== TODOS || revision.value !== TODOS || soloSinLeer.value,
+);
 
 function limpiarFiltros() {
   buscar.value = "";
   tipo.value = TODOS;
   revision.value = TODOS;
+  soloSinLeer.value = false;
+}
+
+/** Desde la tarjeta "Falta leer": solo los vigentes que alguien no confirmó. */
+function verSinLeer() {
+  vista.value = "vigentes";
+  soloSinLeer.value = true;
+}
+
+const dialogoLecturas = ref(false);
+const lecturasDe = ref<DocumentoVigente | null>(null);
+function abrirLecturas(d: DocumentoVigente) {
+  lecturasDe.value = d;
+  dialogoLecturas.value = true;
 }
 
 /** Desde una tarjeta de resumen: muestra solo los vigentes en ese estado, en orden de revisión. */
@@ -132,6 +157,21 @@ const columnasVigentes: XlsxColumn<DocumentoVigente & { n: number }>[] = [
     colorFill: (_v, d) =>
       d.estadoRevision === "VENCIDA" ? "FFFDE2E2" : d.estadoRevision === "POR_VENCER" ? "FFFFF4D6" : undefined,
   },
+  {
+    key: (d) => textoLectura(d.lectura),
+    label: "Lectura",
+    width: 10,
+    colorFill: (_v, d) => (d.lectura.pendientes.length ? "FFFFF4D6" : undefined),
+  },
+  { key: (d) => d.lectura.pendientes.map((p) => p.nombre).join(", "), label: "Falta leer", width: 40 },
+];
+
+/** Una fila por confirmación: la evidencia de quién leyó qué y cuándo. */
+type FilaLectura = { documento: string; persona: string; leidoEn: string };
+const columnasLecturas: XlsxColumn<FilaLectura>[] = [
+  { key: "documento", label: "Documento", width: 60 },
+  { key: "persona", label: "Leído por", width: 26 },
+  { key: (f) => formatFechaHora(f.leidoEn), label: "Fecha", width: 20 },
 ];
 
 const columnasObsoletos: XlsxColumn<DocumentoObsoleto>[] = [
@@ -155,6 +195,10 @@ async function exportarXlsx() {
       const numerados = d.vigentes.map((v, i) => ({ ...v, n: i + 1 }));
       agregarHojaTabla(libro, numerados, columnasVigentes, `Vigentes ${d.anio}`);
       agregarHojaTabla(libro, d.obsoletos, columnasObsoletos, `Obsoletos ${d.anio}`);
+      const lecturas: FilaLectura[] = d.vigentes.flatMap((v) =>
+        v.lectura.confirmaciones.map((c) => ({ documento: v.nombre, persona: c.usuarioNombre, leidoEn: c.leidoEn })),
+      );
+      agregarHojaTabla(libro, lecturas, columnasLecturas, `Lecturas ${d.anio}`);
       return libro;
     }, `lista-maestra-documentos-iso-${d.anio}.xlsx`);
   } catch {
@@ -184,7 +228,7 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
         <div>
           <h1 class="text-2xl font-semibold">Lista maestra de documentos</h1>
           <p class="text-sm text-muted-foreground">
-            Documentos vigentes y obsoletos del sistema de gestión de calidad (ISO) por año. Cada vigente se revisa una vez al año.
+            Documentos vigentes y obsoletos del sistema de gestión de calidad (ISO) por año. Cada vigente se revisa una vez al año y lo tiene que leer quien tiene acceso a ISO.
           </p>
         </div>
       </div>
@@ -206,7 +250,7 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
       </Button>
     </div>
 
-    <div v-if="datos" class="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+    <div v-if="datos" class="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-5">
       <Card class="gap-1 py-3">
         <CardContent class="px-4">
           <p class="text-xs text-muted-foreground">Vigentes</p>
@@ -231,6 +275,24 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
               :class="resumen[e.valor] > 0 && (e.valor === 'VENCIDA' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300')"
             >
               {{ resumen[e.valor] }}
+            </p>
+          </CardContent>
+        </Card>
+      </button>
+      <button
+        type="button"
+        class="text-left"
+        aria-label="Ver los documentos que alguien todavía no leyó"
+        @click="verSinLeer"
+      >
+        <Card class="h-full gap-1 py-3 transition-colors hover:bg-muted/40">
+          <CardContent class="px-4">
+            <p class="text-xs text-muted-foreground">Falta que alguien los lea</p>
+            <p
+              class="text-2xl font-semibold tabular-nums"
+              :class="conLecturaPendiente > 0 && 'text-amber-700 dark:text-amber-300'"
+            >
+              {{ conLecturaPendiente }}
             </p>
           </CardContent>
         </Card>
@@ -318,7 +380,15 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
           {{ v.etiqueta }} <span class="tabular-nums">({{ v.n }})</span>
         </button>
       </div>
-      <Button v-if="hayFiltros" variant="ghost" size="sm" @click="limpiarFiltros">Limpiar filtros</Button>
+      <div class="flex items-center gap-2">
+        <span
+          v-if="soloSinLeer && vista === 'vigentes'"
+          class="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300"
+        >
+          Solo los que falta que alguien lea
+        </span>
+        <Button v-if="hayFiltros" variant="ghost" size="sm" @click="limpiarFiltros">Limpiar filtros</Button>
+      </div>
     </div>
 
     <ScrollArea class="min-h-0 flex-1 rounded-md border border-border">
@@ -332,6 +402,7 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
             <template v-if="vista === 'vigentes'">
               <TableHead class="w-40">Última revisión</TableHead>
               <TableHead class="w-44">Próxima revisión</TableHead>
+              <TableHead class="w-24">Lectura</TableHead>
               <TableHead class="w-12"><span class="sr-only">Acciones</span></TableHead>
             </template>
             <template v-if="vista === 'obsoletos'">
@@ -348,13 +419,13 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
             </TableRow>
           </template>
           <TableRow v-else-if="error">
-            <TableCell colspan="7" class="py-8 text-center">
+            <TableCell colspan="8" class="py-8 text-center">
               <p class="mb-2 text-sm text-destructive">{{ error }}</p>
               <Button variant="outline" size="sm" @click="cargar()">Reintentar</Button>
             </TableCell>
           </TableRow>
           <TableRow v-else-if="filas.length === 0">
-            <TableCell colspan="7" class="py-10 text-center text-muted-foreground">
+            <TableCell colspan="8" class="py-10 text-center text-muted-foreground">
               <FileText class="mx-auto mb-2 h-6 w-6" />
               {{
                 hayFiltros
@@ -399,6 +470,18 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
                     </span>
                   </div>
                 </TableCell>
+                <TableCell>
+                  <button
+                    type="button"
+                    class="inline-flex rounded-md border px-1.5 py-0.5 text-xs font-medium tabular-nums whitespace-nowrap hover:opacity-80"
+                    :class="claseLectura(d.lectura)"
+                    :title="d.lectura.pendientes.length ? `Falta: ${d.lectura.pendientes.map((p) => p.nombre).join(', ')}` : 'Ver quiénes lo leyeron'"
+                    :aria-label="`Lectura de ${d.nombre}: ${textoLectura(d.lectura)}`"
+                    @click="abrirLecturas(d)"
+                  >
+                    {{ textoLectura(d.lectura) }}
+                  </button>
+                </TableCell>
                 <TableCell class="text-right">
                   <Button
                     variant="ghost"
@@ -425,5 +508,6 @@ const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
     </ScrollArea>
 
     <MarcarRevisadoDialog v-model:open="dialogoRevision" :documento="aRevisar" @revisado="cargar()" />
+    <LecturasDialog v-model:open="dialogoLecturas" :documento="lecturasDe" />
   </div>
 </template>

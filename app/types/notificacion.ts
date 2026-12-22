@@ -6,6 +6,7 @@ export type TipoNotificacion =
   | 'PEDIDO_RECIBIDO_SIN_AVISO'
   | 'RESUMEN_DIARIO'
   | 'REVISION_DOCUMENTOS'
+  | 'LECTURA_PENDIENTE'
 
 export interface Notificacion {
   id: number

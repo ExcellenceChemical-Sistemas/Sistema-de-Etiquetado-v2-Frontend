@@ -150,7 +150,9 @@ the user. It is only kept in the dialog's state and cleared on close.
 `/kpis/actividad` (document activity log, `useActividadDocumentos`, `utils/actividadDocumentos.ts`) and `/kpis/lista-maestra`
 (ISO master document list, `useListaMaestra`, `utils/listaMaestra.ts`) are gated by `RUTAS_ADMIN_O_ADMIN_KPIS` in
 `rutasPermisos.ts`: `esAdmin` or `esAdminKpis`. The lista maestra also shows each current document's yearly review and
-marks it reviewed (`MarcarRevisadoDialog.vue`); a `REVISION_DOCUMENTOS` notification opens it from Mensajería. The Word/Excel viewer asks
+marks it reviewed (`MarcarRevisadoDialog.vue`); a `REVISION_DOCUMENTOS` notification opens it from Mensajería.
+Read confirmation (`confirmarLectura`/`pendientesLectura` in `useArchivos`): banner on `/kpis`, "Por leer" badge in the folder,
+"Confirmar lectura" in the viewer, "N de M" column + `LecturasDialog.vue` in the lista maestra; `LECTURA_PENDIENTE` opens `/kpis`. The Word/Excel viewer asks
 `obtenerUrl(id, 'ver')` so the backend logs it as opened, not downloaded.
 
 Gating a new route means touching **three** places: the `RUTA_PERMISO` table in

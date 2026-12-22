@@ -1,8 +1,8 @@
 <!-- pages/kpis/index.vue -->
 <script setup lang="ts">
-import { ChartColumn, ChevronRight, FileText, FolderKanban, History, ListChecks } from "@lucide/vue";
+import { BookOpenCheck, ChartColumn, ChevronRight, FileText, FolderKanban, History, ListChecks } from "@lucide/vue";
 import { agruparRaicesPorAnio } from '~/utils/aniosKpis'
-import type { Carpeta } from '~/composables/useCarpetas'
+import type { Carpeta, PendientesLectura } from '~/composables/useCarpetas'
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import NuevoAnioDialog from '~/components/kpis/NuevoAnioDialog.vue'
 import EliminarAnioDialog from '~/components/kpis/EliminarAnioDialog.vue'
@@ -13,14 +13,23 @@ const { cargar: cargarUsuarioActual, esAdmin, usuarioActual } = useUsuarioActual
 const veActividad = computed(() => esAdmin.value || usuarioActual.value?.esAdminKpis === true)
 const { puedeVerCarpeta } = useAccesoKpisIso()
 
+const { pendientesLectura } = useArchivos()
+
 const raices = ref<Awaited<ReturnType<typeof listarRaices>>>([])
 const cargando = ref(true)
+/** Documentos ISO que el usuario todavía no confirmó haber leído. */
+const porLeer = ref<PendientesLectura>({ raizId: null, documentos: [] })
+const MAX_POR_LEER = 5
 
 onMounted(async () => {
   // el filtro de abajo depende de usuarioActual, así que se pide en paralelo
   const [lista] = await Promise.all([listarRaices(), cargarUsuarioActual()])
   raices.value = lista
   cargando.value = false
+  // Aparte y sin bloquear: si falla, simplemente no se muestra el aviso.
+  pendientesLectura()
+    .then((r) => (porLeer.value = r))
+    .catch(() => undefined)
 })
 
 async function recargarRaices() {
@@ -81,6 +90,49 @@ function tarjeta(raiz: Carpeta) {
         <NuevoAnioDialog v-if="esAdmin" :raices="raices" @creado="recargarRaices" />
       </div>
     </div>
+
+    <Card
+      v-if="porLeer.raizId && porLeer.documentos.length"
+      class="shrink-0 border-amber-500/40 bg-amber-500/5"
+    >
+      <CardHeader>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="shrink-0 rounded-md bg-amber-500/15 p-2">
+              <BookOpenCheck class="h-5 w-5 text-amber-800 dark:text-amber-300" />
+            </div>
+            <div>
+              <CardTitle class="text-base">
+                {{ porLeer.documentos.length === 1
+                  ? 'Tenés 1 documento ISO por leer'
+                  : `Tenés ${porLeer.documentos.length} documentos ISO por leer` }}
+              </CardTitle>
+              <CardDescription>
+                Abrí cada uno y, cuando termines, tocá "Confirmar lectura".
+              </CardDescription>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" as-child>
+            <NuxtLink :to="`/kpis/${porLeer.raizId}`">Ver la carpeta ISO</NuxtLink>
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ul class="space-y-1 text-sm">
+          <li v-for="d in porLeer.documentos.slice(0, MAX_POR_LEER)" :key="d.id">
+            <NuxtLink
+              :to="`/kpis/${porLeer.raizId}/documento/${d.id}`"
+              class="hover:underline"
+            >
+              {{ d.nombre }}
+            </NuxtLink>
+          </li>
+        </ul>
+        <p v-if="porLeer.documentos.length > MAX_POR_LEER" class="mt-1 text-sm text-muted-foreground">
+          y {{ porLeer.documentos.length - MAX_POR_LEER }} más
+        </p>
+      </CardContent>
+    </Card>
 
     <div v-if="cargando" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Card v-for="n in 2" :key="n">

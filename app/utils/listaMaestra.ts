@@ -55,6 +55,35 @@ export interface DocumentoVigente extends DocumentoListaMaestra {
   ultimaRevisionPorNombre: string | null
   proximaRevision: string
   estadoRevision: EstadoRevision
+  lectura: EstadoLectura
+}
+
+/** Confirmación de lectura de un vigente (ver lectura-documentos.ts en el backend). */
+export interface EstadoLectura {
+  /** Cuántos lo tienen que leer (quienes hoy lo ven por su acceso a ISO). */
+  requeridos: number
+  confirmados: number
+  pendientes: { id: number; nombre: string }[]
+  /** Más nueva primero; incluye a quien ya no tiene acceso. */
+  confirmaciones: { usuarioId: number; usuarioNombre: string; leidoEn: string }[]
+}
+
+/** "3 de 5", o "—" si nadie lo tiene que leer. */
+export function textoLectura(l: EstadoLectura): string {
+  return l.requeridos ? `${l.confirmados} de ${l.requeridos}` : '—'
+}
+
+/** Verde si lo leyeron todos, ámbar si falta alguien (mismos colores que la revisión). */
+export function claseLectura(l: EstadoLectura): string {
+  if (!l.requeridos) return 'border-border text-muted-foreground'
+  return l.pendientes.length
+    ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+    : 'border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300'
+}
+
+/** Cuántos vigentes tienen a alguien que todavía no los leyó. */
+export function contarConLecturaPendiente(docs: DocumentoVigente[]): number {
+  return docs.filter((d) => d.lectura.pendientes.length > 0).length
 }
 
 /** Vencidas primero, después las que vencen antes: el orden en que hay que revisarlas. */

@@ -56,7 +56,7 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   vuelta atrás desde el sistema. Obsoleto se lista por `obsoletoEn` descendente, con columnas de
   motivo/quién/cuándo y búsqueda por nombre.
 - **Registro de actividad** (2026-12-22): cada subir, abrir (visor del sistema), descargar, eliminar y pasar a
-  Obsoleto (y marcar revisado) de un documento queda en `RegistroActividadDocumento` (sin FK, nombre/ruta/usuario copiados; de solo
+  Obsoleto (y marcar revisado o confirmar la lectura) de un documento queda en `RegistroActividadDocumento` (sin FK, nombre/ruta/usuario copiados; de solo
   agregar). Lo escribe `ArchivosController` recién cuando la acción salió bien (`ActividadDocumentosService`, nunca
   bloquea). `GET /archivos/:id/url?para=ver` es el visor de Word/Excel (= abrió); sin `para` es descarga. Se lee en
   `GET /documentos/actividad` (filtros desde/hasta en hora Perú, usuario, acción, texto; paginado en el servidor,
@@ -77,6 +77,17 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   `AvisoRevisionService` (lunes 8:10 hora Perú) manda una sola `Notificacion` `REVISION_DOCUMENTOS` + push con cuántos
   hay vencidos/por vencer del año más nuevo, a `esAdmin` y `esAdminKpis`; nada si no hay pendientes, y no repite en 6
   días. "Crear año" copia la última revisión con el documento.
+- **Confirmación de lectura** (2026-12-22): cada vigente de ISO lo tiene que leer quien hoy lo ve por su acceso
+  (`AccesoISO.puedeVer`, cuenta activa; Word/Excel/PowerPoint solo quien además tiene `puedeEditar`, igual que
+  `puedeVerArchivo`). El admin general no cuenta salvo que tenga un `AccesoISO` propio. `ConfirmacionLectura` (una por
+  persona y documento, usuario copiado sin FK, se borra con el archivo) la crea `POST /archivos/:id/leido` (acción `ver`;
+  confirmar de nuevo deja la primera fecha) y queda en el registro de actividad como `LEIDO`.
+  `GET /documentos/lecturas/pendientes` (solo sesión: los del usuario del token) devuelve lo que le falta leer del año
+  más nuevo. En el frontend: aviso en `/kpis`, marca "Por leer" en la carpeta y botón "Confirmar lectura" en el visor
+  (los .doc/.xls sin visor se confirman desde la fila). La lista maestra muestra "N de M" por documento (con quién
+  falta y quién leyó cuándo) y el Excel suma una hoja "Lecturas". `AvisoLecturaService` (lunes 8:15 hora Perú) manda a
+  cada persona con pendientes una `Notificacion` `LECTURA_PENDIENTE` + push; no repite en 6 días. "Crear año" copia
+  las confirmaciones con el documento, y un `LEIDO` cuenta como trabajo para "Eliminar año".
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
   nombre, avatar) en vez del `GET /usuarios` completo, que expone permisos de otros módulos.
 
@@ -121,7 +132,7 @@ sirve para validar el visor de PDF de ISO con un usuario que solo tiene `puedeVe
    existe la raíz ISO de origen; si una copia falla a la mitad se deshace lo creado.
    Un año creado por error se deshace con `DELETE /carpetas/anios/:anio` (botón "Eliminar año" en `/kpis`, solo
    `esAdmin`): solo el año más nuevo, nunca el único, y solo si nadie trabajó en él (ningún archivo en sus
-   indicadores ni en Obsoleto, y ningún `SUBIDO`/`PASADO_A_OBSOLETO`/`REVISADO` en el registro de actividad).
+   indicadores ni en Obsoleto, y ningún `SUBIDO`/`PASADO_A_OBSOLETO`/`REVISADO`/`LEIDO` en el registro de actividad).
    Borra las raíces (cascada) y después, de mejor esfuerzo, las copias en Storage que ninguna otra fila use.
    `/kpis` muestra un bloque por año (el más nuevo arriba) con Indicadores e ISO lado a lado.
 4. ~~Naming de las subcarpetas trimestrales/semestrales~~ — **hecho** (2026-12-14): mismo formato
