@@ -24,6 +24,7 @@ y KPIs, pedidos, cotizaciones y administración de usuarios, en un solo panel.
 
 - [Funcionalidades](#funcionalidades)
 - [Capturas](#capturas)
+- [KPIs / Documentación ISO](#kpis--documentación-iso)
 - [Arquitectura](#arquitectura)
 - [Stack tecnológico](#stack-tecnológico)
 - [Puesta en marcha](#puesta-en-marcha)
@@ -39,7 +40,7 @@ y KPIs, pedidos, cotizaciones y administración de usuarios, en un solo panel.
 | Módulo | Qué permite |
 |---|---|
 | 🏷️ **Etiquetado** | Fabricantes, proveedores, productos con ficha de seguridad (lectura automática de datos GHS), lotes con COA, plantillas, vista previa e impresión de etiquetas con QR, e historial. |
-| 📁 **KPIs / Documentación ISO** | Carpetas por año y proceso, subida por arrastre, visores de PDF, Word, Excel y PowerPoint en el navegador, bloqueo de descarga para quien solo puede ver, y paso a Obsoleto con motivo. |
+| 📁 **KPIs / Documentación ISO** | Carpetas por año y proceso, subida por arrastre, visores de PDF, Word, Excel y PowerPoint en el navegador, bloqueo de descarga para quien solo puede ver, paso a Obsoleto con motivo, lista maestra con revisión anual, confirmación de lectura y registro de actividad. |
 | 🚚 **Pedidos** | Etapas del pedido (recibido → preparación → salida → entrega), enlace público de seguimiento e indicador de tiempo de entrega con exportación a PDF y Excel. |
 | 💼 **Cotizaciones** | Seguimiento del proceso comercial con fechas protegidas, alertas de integridad e indicadores. |
 | 🔔 **Mensajería** | Bandeja de notificaciones internas y notificaciones push del navegador. |
@@ -57,8 +58,23 @@ y KPIs, pedidos, cotizaciones y administración de usuarios, en un solo panel.
 | <img src="docs/img/generar-etiqueta.png" alt="Generar etiqueta" /> | <img src="docs/img/pedidos.png" alt="Pedidos" /> |
 | **Indicador de tiempo de entrega** | **Documentación ISO** |
 | <img src="docs/img/pedidos-indicadores.png" alt="Indicador de pedidos" /> | <img src="docs/img/kpis-iso.png" alt="Documentación ISO" /> |
-| **Carpeta Obsoleto** | |
-| <img src="docs/img/kpis-obsoleto.png" alt="Obsoleto" /> | |
+| **Carpeta Obsoleto** | **Documentos por leer** |
+| <img src="docs/img/kpis-obsoleto.png" alt="Obsoleto" /> | <img src="docs/img/kpis-por-leer.png" alt="Documentos ISO por leer" /> |
+| **Lista maestra (revisión anual y lectura)** | **Quién leyó cada documento** |
+| <img src="docs/img/kpis-lista-maestra.png" alt="Lista maestra" /> | <img src="docs/img/kpis-lecturas.png" alt="Lecturas de un documento" /> |
+
+## KPIs / Documentación ISO
+
+| Pantalla | Quién la ve | Qué hace |
+|---|---|---|
+| `/kpis` | Quien tiene algún acceso | Un bloque por año con Indicadores y Documentación ISO, y el aviso de documentos por leer. El admin crea y elimina años. |
+| Carpeta | Según sus accesos | Subir (también arrastrando), ver, descargar, eliminar y pasar a Obsoleto; marca "Por leer" en lo pendiente. |
+| Visor | Según sus accesos | PDF, Word, Excel y PowerPoint en el navegador; botón "Confirmar lectura". |
+| `/kpis/lista-maestra` | Admin y Admin de KPIs | Vigentes y obsoletos del año, revisión anual (vencida, por vencer, marcar revisado) y "N de M" lecturas. Exporta a Excel. |
+| `/kpis/actividad` | Admin y Admin de KPIs | Quién subió, abrió, descargó, eliminó, revisó o leyó cada documento. Exporta a Excel. |
+
+Las reglas de acceso las aplica el backend; el frontend solo oculta lo que no corresponde. El detalle está en
+[`contexto-fase3-kpis-iso.md`](contexto-fase3-kpis-iso.md).
 
 ## Arquitectura
 
