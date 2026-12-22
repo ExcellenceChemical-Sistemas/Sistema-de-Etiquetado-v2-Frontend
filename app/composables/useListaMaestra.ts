@@ -1,7 +1,7 @@
 // composables/useListaMaestra.ts
 // Lista maestra de documentos ISO. Solo esAdmin o esAdminKpis (EsAdminKpisGuard en
 // el backend). Función simple, sin caché, igual que el resto del módulo.
-import type { ListaMaestra } from '~/utils/listaMaestra'
+import type { EstadoRevision, ListaMaestra } from '~/utils/listaMaestra'
 
 export function useListaMaestra() {
   const api = useApi()
@@ -10,5 +10,17 @@ export function useListaMaestra() {
   const obtener = (anio?: number) =>
     api.get<ListaMaestra>('/documentos/lista-maestra', { params: anio ? { anio } : {} }).then((r) => r.data)
 
-  return { obtener }
+  /** Marca un documento vigente como revisado hoy; la próxima revisión pasa a dentro de un año. */
+  const marcarRevisado = (archivoId: number, observacion?: string) =>
+    api
+      .post<{
+        id: number
+        ultimaRevisionEn: string
+        ultimaRevisionPorNombre: string
+        proximaRevision: string
+        estadoRevision: EstadoRevision
+      }>(`/documentos/lista-maestra/${archivoId}/revisado`, { observacion: observacion?.trim() || undefined })
+      .then((r) => r.data)
+
+  return { obtener, marcarRevisado }
 }

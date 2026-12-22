@@ -56,7 +56,7 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   vuelta atrás desde el sistema. Obsoleto se lista por `obsoletoEn` descendente, con columnas de
   motivo/quién/cuándo y búsqueda por nombre.
 - **Registro de actividad** (2026-12-22): cada subir, abrir (visor del sistema), descargar, eliminar y pasar a
-  Obsoleto de un documento queda en `RegistroActividadDocumento` (sin FK, nombre/ruta/usuario copiados; de solo
+  Obsoleto (y marcar revisado) de un documento queda en `RegistroActividadDocumento` (sin FK, nombre/ruta/usuario copiados; de solo
   agregar). Lo escribe `ArchivosController` recién cuando la acción salió bien (`ActividadDocumentosService`, nunca
   bloquea). `GET /archivos/:id/url?para=ver` es el visor de Word/Excel (= abrió); sin `para` es descarga. Se lee en
   `GET /documentos/actividad` (filtros desde/hasta en hora Perú, usuario, acción, texto; paginado en el servidor,
@@ -68,6 +68,15 @@ Reglas duras (código, no solo UI — el backend las valida igual, nunca solo el
   `storagePath` ni el contenido. Pantalla `/kpis/lista-maestra` (botón "Lista maestra" en `/kpis`); el Excel trae
   la lista completa del año en dos hojas (Vigentes numerados y Obsoletos), sin los filtros de pantalla. No hay
   código ni versión por documento: van dentro del nombre del archivo.
+- **Revisión anual** (2026-12-22): cada vigente de ISO se revisa una vez al año (ISO 9001 7.5.2). `Archivo` guarda
+  `ultimaRevisionEn`/`ultimaRevisionPorId`/`ultimaRevisionPorNombre` (copiado, sin FK); la próxima revisión es 12 meses
+  después de la última, o de `fechaSubida` si nunca se revisó, y queda "por vencer" 30 días antes
+  (`revision-documentos.ts`, lógica pura con tests; no se guarda, se calcula). La lista maestra la muestra con su estado y
+  `POST /documentos/lista-maestra/:archivoId/revisado` `{ observacion? }` (mismo `EsAdminKpisGuard`: es un dato de control,
+  no editar contenido) la marca hoy y queda en el registro de actividad como `REVISADO`. Solo vigentes de la raíz ISO.
+  `AvisoRevisionService` (lunes 8:10 hora Perú) manda una sola `Notificacion` `REVISION_DOCUMENTOS` + push con cuántos
+  hay vencidos/por vencer del año más nuevo, a `esAdmin` y `esAdminKpis`; nada si no hay pendientes, y no repite en 6
+  días. "Crear año" copia la última revisión con el documento.
 - `esAdminKpis` tiene su propia vista reducida de usuarios (`GET /usuarios/lista-basica`: id,
   nombre, avatar) en vez del `GET /usuarios` completo, que expone permisos de otros módulos.
 
