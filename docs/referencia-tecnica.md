@@ -5,7 +5,7 @@
 Aplicación web (panel administrativo) construida con **Nuxt 4** para Excellence Chemical S.A.C. (el nombre de carpeta sigue diciendo "Etiquetado" por motivos históricos; el sistema ya cubre más que eso). Cubre estos módulos:
 
 1. **Etiquetado** — fabricantes, productos (con ficha de seguridad y clasificación GHS), lotes (con carga de COA), plantillas, usuarios/permisos, impresión de etiquetas e historial de etiquetas generadas.
-2. **KPIs / Documentación ISO** — árbol de carpetas y documentos con control de acceso granular, visor propio de PDF y de Word.
+2. **KPIs / Documentación ISO** — árbol de carpetas y documentos por año con control de acceso granular, visores propios (PDF, Word, Excel y PowerPoint), paso a Obsoleto, lista maestra con revisión anual, confirmación de lectura y registro de actividad.
 3. **Pedidos / tiempo de entrega** — reemplaza el registro manual en Excel del lead time de pedidos: pedidos con sus etapas (recibido → en preparación → preparado → salió → entregado), clientes e indicadores de tiempos (`/pedidos`, `/clientes`, `/pedidos/indicadores`).
 4. **Cotizaciones** — seguimiento del proceso de Joel (requerimiento → cotización enviada → aprobación → aviso a almacén), con las mismas protecciones anti-manipulación de fechas que el backend aplica (`/cotizaciones`, `/cotizaciones/indicadores`).
 5. **Mensajería / notificaciones** — bandeja interna de notificaciones y opt-in a Web Push (`/mensajeria`).
@@ -23,7 +23,7 @@ El código y el lenguaje del dominio están en español — los identificadores,
 - **shadcn-nuxt 2.8** (componentes en `app/components/ui/`, sobre **Reka UI 2.10**) + **Tailwind CSS 4.3** (`@tailwindcss/vite`)
 - **Zod 3.25** + **vee-validate 4.15** (`@vee-validate/zod`) — configurado para validar recién al enviar, no en cada blur
 - **@tanstack/vue-query 5.101** para los módulos CRUD del etiquetado
-- **pdfjs-dist 6.3** (visor de PDF propio) y **docx-preview 0.4** (visor de Word)
+- **pdfjs-dist 6.3** (visor de PDF propio, también para PowerPoint convertido por el backend), **docx-preview 0.4** (visor de Word) y **ExcelJS** (visor de Excel y exportaciones)
 - **ExcelJS 4.4** para las exportaciones (`useCsvExport.ts` / `useXlsxExport`)
 - `@lucide/vue` / `lucide-vue-next` para íconos, `vue-sonner` para toasts, `@vueuse/core` como utilidades composable
 - Pinia está instalado pero **sin usar**: el estado compartido son `ref` a nivel de módulo (ver "Arquitectura")
@@ -40,7 +40,9 @@ app/
 │   ├── admin/           # Crearusuario.vue, Editarpermisos.vue, Permisosgrid.vue,
 │   │                    # Accesoskpisiso.vue (grid de accesos KPIs/ISO),
 │   │                    # Historialusuarios.vue (auditoría de cambios sobre cuentas)
-│   ├── documentos/      # VisorWord.vue (docx-preview)
+│   ├── documentos/      # VisorWord.vue (docx-preview), VisorExcel.vue (ExcelJS)
+│   ├── kpis/            # diálogos de KPIs/ISO: NuevoAnio, EliminarAnio, PasarObsoleto,
+│   │                    # MarcarRevisado, Lecturas
 │   ├── fabricantes/     # FabricanteForm.vue, FabricantesFiltroBar.vue
 │   ├── lotes/           # LoteForm.vue, Lotesfiltrobar.vue, Vencimientobadge.vue
 │   ├── mi-cuenta/       # AvatarUploader.vue, CambiarPassword.vue, DosPasos.vue
@@ -73,9 +75,11 @@ app/
 │   ├── e/[token].vue                          # página pública del QR (sin login)
 │   ├── p/[token].vue                          # página pública de seguimiento de un pedido (sin login)
 │   ├── fabricantes/index.vue · productos/index.vue · lotes/index.vue
-│   ├── kpis/index.vue                       # raíces (KPIs-SGC / ISO-SGC)
+│   ├── kpis/index.vue                       # un bloque por año + aviso de documentos por leer
 │   ├── kpis/[id]/index.vue                  # contenido de una carpeta
-│   ├── kpis/[id]/documento/[archivoId].vue  # visor de un documento
+│   ├── kpis/[id]/documento/[archivoId].vue  # visor de un documento (+ "Confirmar lectura")
+│   ├── kpis/actividad.vue                   # registro de actividad (esAdmin / esAdminKpis)
+│   ├── kpis/lista-maestra.vue               # lista maestra, revisión anual y lecturas (esAdmin / esAdminKpis)
 │   ├── olvide-password.vue / restablecer-password.vue
 │   ├── privacidad.vue / seguridad.vue / cookies.vue   # páginas legales públicas
 │   └── usuarios/index.vue, usuarios/[id].vue
@@ -184,8 +188,12 @@ El grid se indexa **por `proceso`, nunca por el `id` de la fila** de Prisma: eso
 ## Visores de documentos
 
 - **PDF** — `composables/usePdfViewer.ts` + `components/pdf/VisorPdf.vue`, con `pdfjs-dist` y el worker importado como URL de Vite (`pdfjs-dist/build/pdf.worker.min.mjs?url`). Cancela el `renderTask` en vuelo antes de cada re-render y se traga `RenderingCancelledException`.
+  Los PDF de KPIs/ISO llegan como bytes (`GET /archivos/:id/contenido`, `obtenerContenidoPdf`), no como URL firmada: quien solo puede ver nunca recibe un enlace que funcione sin sesión.
 - **Word** — `components/documentos/VisorWord.vue` con `docx-preview`.
-- **`useBloqueoDocumento`** — compartido por los dos visores: bloquea `Ctrl/Cmd+P`, `Ctrl/Cmd+S` y el menú contextual mientras hay un documento abierto. Es un **disuasivo, no una protección**: DevTools, una captura de pantalla y la URL firmada de Supabase visible en la pestaña Network siguen disponibles.
+- **Excel** — `components/documentos/VisorExcel.vue` con ExcelJS (carga diferida); la conversión hoja → tabla está en `utils/hojaExcel.ts`, con tests.
+- **PowerPoint** — el backend lo convierte a PDF (`GET /archivos/:id/vista-pdf`) y se muestra con `VisorPdf.vue`.
+- Qué visor corresponde lo decide `utils/visorDocumento.ts` (tipo + extensión). Los `.doc`/`.xls` viejos no tienen visor: se descargan.
+- **`useBloqueoDocumento`** — bloquea `Ctrl/Cmd+P`, `Ctrl/Cmd+S` y el menú contextual solo a quien puede ver pero no descargar. Es un **disuasivo, no una protección**: una captura de pantalla o DevTools siguen disponibles.
 
 ## Manejo de errores de acceso
 
@@ -261,4 +269,4 @@ El backend tiene que estar corriendo para que funcione cualquier cosa más allá
 - Mi cuenta también permite **cambiar la contraseña** (`components/mi-cuenta/CambiarPassword.vue`, `useAuth().cambiarPassword`): pide la contraseña actual y la vuelve a comprobar contra Supabase antes de cambiarla, y al terminar cierra las sesiones de los demás dispositivos (`signOut({ scope: 'others' })`; la actual sigue abierta). La regla de la contraseña nueva vive en `utils/password.ts` (mínimo 10 caracteres, con letras y números, distinta de la actual) y la comparten la pantalla de recuperación (`/restablecer-password`) y el formulario de crear usuario; el backend la repite en `passwordNuevaSchema`. Es una validación de cara al usuario: el mínimo que Supabase realmente exige se configura en su panel.
 - **Verificación en dos pasos (TOTP).** Mi cuenta tiene una tarjeta para activarla con una app autenticadora (QR + primer código; `components/mi-cuenta/DosPasos.vue`, composable `useMfa`) y para desactivarla. Con el factor activo, iniciar sesión lleva a `/verificar-mfa` a pedir el código (el middleware `auth.global.ts` lo fuerza, pero quien realmente lo exige es el backend: responde 403 `MFA_REQUERIDO` a una sesión de solo contraseña, y el interceptor de `useApi` lleva a esa pantalla). Si el backend tiene `EXIGIR_MFA_ADMIN=true`, un administrador sin factor recibe `MFA_ENROLAR` y se lo lleva a Mi cuenta. Requiere que el TOTP esté habilitado en Supabase (Authentication → Multi-Factor).
 - Los botones de COA en `LoteForm.vue` se gatean con el recurso `LOTES` (no hay recurso `COA`).
-- `contexto-fase3-kpis-iso.md` en la raíz es el documento de diseño del módulo KPIs/ISO. Está **parcialmente desactualizado**: describe el rediseño de permisos como "decidido pero no implementado", cuando en realidad ya está implementado en backend y frontend. Sirve para entender el *porqué* de las reglas, no como estado de avance.
+- `contexto-fase3-kpis-iso.md` en la raíz es la fuente de verdad del módulo KPIs/ISO: reglas, motivos y lo que queda pendiente. Se mantiene igual en los dos repos.
