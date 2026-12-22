@@ -29,6 +29,7 @@ function abrirOrigen(n: Notificacion) {
   // en la lista), así que solo lleva a la lista general — no hay un deep-link más específico hoy.
   if (n.pedidoId) navigateTo("/pedidos");
   else if (n.cotizacionId) navigateTo("/cotizaciones");
+  else if (n.tipo === "REVISION_DOCUMENTOS") navigateTo("/kpis/lista-maestra");
 }
 </script>
 
@@ -82,7 +83,7 @@ function abrirOrigen(n: Notificacion) {
             <button
               type="button"
               class="min-w-0 flex-1 text-left"
-              :class="(n.pedidoId != null || n.cotizacionId != null) && 'cursor-pointer'"
+              :class="(n.pedidoId != null || n.cotizacionId != null || n.tipo === 'REVISION_DOCUMENTOS') && 'cursor-pointer'"
               @click="abrirOrigen(n)"
             >
               <p class="text-sm" :class="!n.leidaEn && 'font-medium'">{{ n.mensaje }}</p>

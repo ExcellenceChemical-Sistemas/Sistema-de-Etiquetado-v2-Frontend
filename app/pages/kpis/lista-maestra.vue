@@ -8,7 +8,8 @@
 -->
 <script setup lang="ts">
 import ExcelJS from "exceljs";
-import { ArrowLeft, Download, FileText, Search } from "@lucide/vue";
+import { ArrowLeft, CalendarCheck, Download, FileText, Search } from "@lucide/vue";
+import MarcarRevisadoDialog from "~/components/kpis/MarcarRevisadoDialog.vue";
 import { toast } from "vue-sonner";
 import ProgressBar from "~/components/ui/ProgressBar.vue";
 import { agregarHojaTabla, useXlsxExport, type XlsxColumn } from "~/composables/useCsvExport";
@@ -16,11 +17,18 @@ import { useListaMaestra } from "~/composables/useListaMaestra";
 import { formatFechaHora } from "~/utils/fechaHora";
 import { etiquetaMotivoObsoleto } from "~/utils/obsoleto";
 import {
+  DIAS_AVISO_REVISION,
+  ESTADOS_REVISION,
   TIPOS_DOCUMENTO,
-  contarPorTipo,
+  claseEstadoRevision,
+  contarPorEstadoRevision,
+  etiquetaEstadoRevision,
   etiquetaTipo,
   filtrarDocumentos,
+  ordenarPorRevision,
   type DocumentoListaMaestra,
+  type DocumentoVigente,
+  type EstadoRevision,
   type DocumentoObsoleto,
   type ListaMaestra,
   type TipoDocumento,
@@ -35,6 +43,9 @@ const datos = ref<ListaMaestra | null>(null);
 const anio = ref<string>("");
 const vista = ref<"vigentes" | "obsoletos">("vigentes");
 const tipo = ref<string>(TODOS);
+const revision = ref<string>(TODOS);
+/** "Próxima revisión" ordena vencidas primero; "Nombre" es el orden de la lista. */
+const orden = ref<"nombre" | "revision">("nombre");
 const buscar = ref("");
 const cargando = ref(true);
 const error = ref("");
@@ -42,6 +53,7 @@ const error = ref("");
 /** Cuenta los pedidos: si llega la respuesta de uno viejo, se descarta. */
 let consulta = 0;
 async function cargar(anioPedido?: number) {
+  anioPedido ??= datos.value?.anio;
   const id = ++consulta;
   cargando.value = true;
   error.value = "";
@@ -65,31 +77,61 @@ async function cargar(anioPedido?: number) {
   }
 }
 
-onMounted(() => cargar());
+onMounted(() => cargar(undefined));
 watch(anio, (nuevo) => {
   if (datos.value && nuevo && Number(nuevo) !== datos.value.anio) cargar(Number(nuevo));
 });
 
 const tipoFiltro = computed(() => (tipo.value === TODOS ? undefined : (tipo.value as TipoDocumento)));
-const vigentes = computed(() => filtrarDocumentos(datos.value?.vigentes ?? [], buscar.value, tipoFiltro.value));
+const vigentes = computed(() => {
+  const filtrados = filtrarDocumentos(datos.value?.vigentes ?? [], buscar.value, tipoFiltro.value).filter(
+    (d) => revision.value === TODOS || d.estadoRevision === (revision.value as EstadoRevision),
+  );
+  return orden.value === "revision" ? ordenarPorRevision(filtrados) : filtrados;
+});
 const obsoletos = computed(() => filtrarDocumentos(datos.value?.obsoletos ?? [], buscar.value, tipoFiltro.value));
-const filas = computed<(DocumentoListaMaestra | DocumentoObsoleto)[]>(() =>
+const filas = computed<(DocumentoVigente | DocumentoObsoleto)[]>(() =>
   vista.value === "vigentes" ? vigentes.value : obsoletos.value,
 );
-const resumen = computed(() => contarPorTipo(datos.value?.vigentes ?? []));
-const hayFiltros = computed(() => !!buscar.value.trim() || tipo.value !== TODOS);
+const resumen = computed(() => contarPorEstadoRevision(datos.value?.vigentes ?? []));
+const hayFiltros = computed(() => !!buscar.value.trim() || tipo.value !== TODOS || revision.value !== TODOS);
 
 function limpiarFiltros() {
   buscar.value = "";
   tipo.value = TODOS;
+  revision.value = TODOS;
 }
 
-const columnasVigentes: XlsxColumn<DocumentoListaMaestra & { n: number }>[] = [
+/** Desde una tarjeta de resumen: muestra solo los vigentes en ese estado, en orden de revisión. */
+function verEstado(estado: EstadoRevision) {
+  vista.value = "vigentes";
+  revision.value = estado;
+  orden.value = "revision";
+}
+
+const dialogoRevision = ref(false);
+const aRevisar = ref<DocumentoVigente | null>(null);
+function abrirRevision(d: DocumentoVigente) {
+  aRevisar.value = d;
+  dialogoRevision.value = true;
+}
+
+const columnasVigentes: XlsxColumn<DocumentoVigente & { n: number }>[] = [
   { key: "n", label: "N°", width: 6 },
   { key: "nombre", label: "Documento", width: 60 },
   { key: (d) => etiquetaTipo(d.tipo), label: "Tipo", width: 12 },
   { key: (d) => formatFechaHora(d.fechaSubida), label: "Fecha de subida", width: 20 },
   { key: "subidoPor", label: "Subido por", width: 26 },
+  { key: (d) => formatFechaHora(d.ultimaRevisionEn), label: "Última revisión", width: 20 },
+  { key: (d) => d.ultimaRevisionPorNombre ?? "—", label: "Revisado por", width: 26 },
+  { key: (d) => formatFecha(d.proximaRevision), label: "Próxima revisión", width: 16 },
+  {
+    key: (d) => etiquetaEstadoRevision(d.estadoRevision),
+    label: "Revisión",
+    width: 12,
+    colorFill: (_v, d) =>
+      d.estadoRevision === "VENCIDA" ? "FFFDE2E2" : d.estadoRevision === "POR_VENCER" ? "FFFFF4D6" : undefined,
+  },
 ];
 
 const columnasObsoletos: XlsxColumn<DocumentoObsoleto>[] = [
@@ -120,7 +162,14 @@ async function exportarXlsx() {
   }
 }
 
-const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is DocumentoObsoleto => "obsoletoEn" in d;
+/** Solo la fecha, para la próxima revisión (la hora no importa). */
+function formatFecha(iso: string | null | undefined) {
+  return iso ? new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+}
+
+type Fila = DocumentoVigente | DocumentoObsoleto;
+const esObsoleto = (d: Fila): d is DocumentoObsoleto => "obsoletoEn" in d;
+const esVigente = (d: Fila): d is DocumentoVigente => "estadoRevision" in d;
 </script>
 
 <template>
@@ -135,7 +184,7 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
         <div>
           <h1 class="text-2xl font-semibold">Lista maestra de documentos</h1>
           <p class="text-sm text-muted-foreground">
-            Documentos vigentes y obsoletos del sistema de gestión de calidad (ISO) por año.
+            Documentos vigentes y obsoletos del sistema de gestión de calidad (ISO) por año. Cada vigente se revisa una vez al año.
           </p>
         </div>
       </div>
@@ -157,19 +206,35 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
       </Button>
     </div>
 
-    <div v-if="datos" class="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div v-if="datos" class="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
       <Card class="gap-1 py-3">
         <CardContent class="px-4">
           <p class="text-xs text-muted-foreground">Vigentes</p>
           <p class="text-2xl font-semibold tabular-nums">{{ datos.vigentes.length }}</p>
         </CardContent>
       </Card>
-      <Card v-for="t in TIPOS_DOCUMENTO" :key="t.valor" class="gap-1 py-3">
-        <CardContent class="px-4">
-          <p class="text-xs text-muted-foreground">{{ t.etiqueta }} vigentes</p>
-          <p class="text-2xl font-semibold tabular-nums">{{ resumen[t.valor] }}</p>
-        </CardContent>
-      </Card>
+      <button
+        v-for="e in ESTADOS_REVISION.filter((x) => x.valor !== 'AL_DIA')"
+        :key="e.valor"
+        type="button"
+        class="text-left"
+        :aria-label="`Ver los documentos con la revisión ${e.etiqueta.toLowerCase()}`"
+        @click="verEstado(e.valor)"
+      >
+        <Card class="h-full gap-1 py-3 transition-colors hover:bg-muted/40">
+          <CardContent class="px-4">
+            <p class="text-xs text-muted-foreground">
+              {{ e.valor === "VENCIDA" ? "Revisión vencida" : `Revisión en ${DIAS_AVISO_REVISION} días o menos` }}
+            </p>
+            <p
+              class="text-2xl font-semibold tabular-nums"
+              :class="resumen[e.valor] > 0 && (e.valor === 'VENCIDA' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300')"
+            >
+              {{ resumen[e.valor] }}
+            </p>
+          </CardContent>
+        </Card>
+      </button>
       <Card class="gap-1 py-3">
         <CardContent class="px-4">
           <p class="text-xs text-muted-foreground">Obsoletos</p>
@@ -178,7 +243,7 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
       </Card>
     </div>
 
-    <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,12rem)_minmax(0,1fr)]">
+    <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,8rem)_minmax(0,10rem)_minmax(0,10rem)_minmax(0,11rem)_minmax(0,1fr)]">
       <div class="space-y-1.5">
         <Label for="lista-anio">Año</Label>
         <Select v-model="anio" :disabled="!datos">
@@ -199,6 +264,30 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
           <SelectContent>
             <SelectItem :value="TODOS">Todos</SelectItem>
             <SelectItem v-for="t in TIPOS_DOCUMENTO" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div class="space-y-1.5">
+        <Label for="lista-revision">Revisión</Label>
+        <Select v-model="revision" :disabled="vista !== 'vigentes'">
+          <SelectTrigger id="lista-revision" class="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="TODOS">Todas</SelectItem>
+            <SelectItem v-for="e in ESTADOS_REVISION" :key="e.valor" :value="e.valor">{{ e.etiqueta }}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div class="space-y-1.5">
+        <Label for="lista-orden">Ordenar por</Label>
+        <Select v-model="orden" :disabled="vista !== 'vigentes'">
+          <SelectTrigger id="lista-orden" class="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nombre">Nombre</SelectItem>
+            <SelectItem value="revision">Próxima revisión</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -240,6 +329,11 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
             <TableHead class="w-28">Tipo</TableHead>
             <TableHead class="w-40">Fecha de subida</TableHead>
             <TableHead>Subido por</TableHead>
+            <template v-if="vista === 'vigentes'">
+              <TableHead class="w-40">Última revisión</TableHead>
+              <TableHead class="w-44">Próxima revisión</TableHead>
+              <TableHead class="w-12"><span class="sr-only">Acciones</span></TableHead>
+            </template>
             <template v-if="vista === 'obsoletos'">
               <TableHead class="w-40">Pasó a Obsoleto</TableHead>
               <TableHead>Motivo</TableHead>
@@ -286,6 +380,37 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
               <TableCell>{{ etiquetaTipo(d.tipo) }}</TableCell>
               <TableCell class="whitespace-nowrap tabular-nums">{{ formatFechaHora(d.fechaSubida) }}</TableCell>
               <TableCell class="max-w-44 truncate" :title="d.subidoPor">{{ d.subidoPor }}</TableCell>
+              <template v-if="esVigente(d)">
+                <TableCell>
+                  <p class="whitespace-nowrap tabular-nums">{{ d.ultimaRevisionEn ? formatFecha(d.ultimaRevisionEn) : "Nunca" }}</p>
+                  <p v-if="d.ultimaRevisionPorNombre" class="max-w-36 truncate text-xs text-muted-foreground">
+                    {{ d.ultimaRevisionPorNombre }}
+                  </p>
+                </TableCell>
+                <TableCell>
+                  <div class="flex items-center gap-2 whitespace-nowrap">
+                    <span class="tabular-nums">{{ formatFecha(d.proximaRevision) }}</span>
+                    <span
+                      v-if="d.estadoRevision !== 'AL_DIA'"
+                      class="inline-flex rounded-md border px-1.5 py-0.5 text-xs font-medium"
+                      :class="claseEstadoRevision(d.estadoRevision)"
+                    >
+                      {{ etiquetaEstadoRevision(d.estadoRevision) }}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell class="text-right">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Marcar revisado"
+                    :aria-label="`Marcar revisado ${d.nombre}`"
+                    @click="abrirRevision(d)"
+                  >
+                    <CalendarCheck class="h-4 w-4" />
+                  </Button>
+                </TableCell>
+              </template>
               <template v-if="esObsoleto(d)">
                 <TableCell class="whitespace-nowrap tabular-nums">{{ formatFechaHora(d.obsoletoEn) }}</TableCell>
                 <TableCell>{{ etiquetaMotivoObsoleto(d.motivoObsoleto) }}</TableCell>
@@ -298,5 +423,7 @@ const esObsoleto = (d: DocumentoListaMaestra | DocumentoObsoleto): d is Document
         </TableBody>
       </Table>
     </ScrollArea>
+
+    <MarcarRevisadoDialog v-model:open="dialogoRevision" :documento="aRevisar" @revisado="cargar()" />
   </div>
 </template>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { contarPorTipo, etiquetaTipo, filtrarDocumentos, type DocumentoListaMaestra } from './listaMaestra'
+import {
+  contarPorEstadoRevision,
+  contarPorTipo,
+  etiquetaTipo,
+  filtrarDocumentos,
+  ordenarPorRevision,
+  type DocumentoListaMaestra,
+  type DocumentoVigente,
+} from './listaMaestra'
 
 const doc = (id: number, nombre: string, tipo: DocumentoListaMaestra['tipo']): DocumentoListaMaestra => ({
   id,
@@ -39,5 +47,29 @@ describe('contarPorTipo y etiquetaTipo', () => {
   it('etiqueta legible, y el valor tal cual si no lo conoce', () => {
     expect(etiquetaTipo('POWERPOINT')).toBe('PowerPoint')
     expect(etiquetaTipo('RAR')).toBe('RAR')
+  })
+})
+
+describe('revisión anual', () => {
+  const v = (id: number, estadoRevision: DocumentoVigente['estadoRevision'], proximaRevision: string): DocumentoVigente => ({
+    ...doc(id, `D${id}.pdf`, 'PDF'),
+    ultimaRevisionEn: null,
+    ultimaRevisionPorNombre: null,
+    proximaRevision,
+    estadoRevision,
+  })
+  const lista = [
+    v(1, 'AL_DIA', '2027-06-01T00:00:00.000Z'),
+    v(2, 'VENCIDA', '2026-11-01T00:00:00.000Z'),
+    v(3, 'POR_VENCER', '2027-01-10T00:00:00.000Z'),
+    v(4, 'VENCIDA', '2026-10-01T00:00:00.000Z'),
+  ]
+
+  it('ordena vencidas primero, y dentro de cada estado la que vence antes', () => {
+    expect(ordenarPorRevision(lista).map((d) => d.id)).toEqual([4, 2, 3, 1])
+  })
+
+  it('cuenta por estado', () => {
+    expect(contarPorEstadoRevision(lista)).toEqual({ VENCIDA: 2, POR_VENCER: 1, AL_DIA: 1 })
   })
 })

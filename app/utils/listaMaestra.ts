@@ -24,6 +24,56 @@ export interface DocumentoListaMaestra {
   subidoPor: string
 }
 
+export type EstadoRevision = 'AL_DIA' | 'POR_VENCER' | 'VENCIDA'
+
+/** Mismo plazo que revision-documentos.ts del backend (que es quien calcula el estado). */
+export const DIAS_AVISO_REVISION = 30
+
+export const ESTADOS_REVISION: { valor: EstadoRevision; etiqueta: string }[] = [
+  { valor: 'VENCIDA', etiqueta: 'Vencida' },
+  { valor: 'POR_VENCER', etiqueta: 'Por vencer' },
+  { valor: 'AL_DIA', etiqueta: 'Al día' },
+]
+
+export function etiquetaEstadoRevision(estado: EstadoRevision): string {
+  return ESTADOS_REVISION.find((e) => e.valor === estado)?.etiqueta ?? estado
+}
+
+export function claseEstadoRevision(estado: EstadoRevision): string {
+  switch (estado) {
+    case 'VENCIDA':
+      return 'border-destructive/40 bg-destructive/10 text-destructive'
+    case 'POR_VENCER':
+      return 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+    default:
+      return 'border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300'
+  }
+}
+
+export interface DocumentoVigente extends DocumentoListaMaestra {
+  ultimaRevisionEn: string | null
+  ultimaRevisionPorNombre: string | null
+  proximaRevision: string
+  estadoRevision: EstadoRevision
+}
+
+/** Vencidas primero, después las que vencen antes: el orden en que hay que revisarlas. */
+export function ordenarPorRevision(docs: DocumentoVigente[]): DocumentoVigente[] {
+  const peso: Record<EstadoRevision, number> = { VENCIDA: 0, POR_VENCER: 1, AL_DIA: 2 }
+  return [...docs].sort(
+    (a, b) =>
+      peso[a.estadoRevision] - peso[b.estadoRevision] ||
+      a.proximaRevision.localeCompare(b.proximaRevision) ||
+      a.nombre.localeCompare(b.nombre),
+  )
+}
+
+export function contarPorEstadoRevision(docs: DocumentoVigente[]): Record<EstadoRevision, number> {
+  const r: Record<EstadoRevision, number> = { VENCIDA: 0, POR_VENCER: 0, AL_DIA: 0 }
+  for (const d of docs) r[d.estadoRevision]++
+  return r
+}
+
 export interface DocumentoObsoleto extends DocumentoListaMaestra {
   obsoletoEn: string | null
   motivoObsoleto: MotivoObsoleto | null
@@ -34,7 +84,7 @@ export interface DocumentoObsoleto extends DocumentoListaMaestra {
 export interface ListaMaestra {
   anio: number
   anios: number[]
-  vigentes: DocumentoListaMaestra[]
+  vigentes: DocumentoVigente[]
   obsoletos: DocumentoObsoleto[]
 }
 

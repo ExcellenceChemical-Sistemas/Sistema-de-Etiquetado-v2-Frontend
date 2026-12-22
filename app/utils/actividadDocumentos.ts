@@ -2,7 +2,7 @@
 // Registro de actividad de documentos de KPIs/ISO (GET /documentos/actividad).
 // Espeja ACCIONES_DOCUMENTO de actividad-documentos.service.ts del backend.
 
-export type AccionDocumento = 'SUBIDO' | 'ABIERTO' | 'DESCARGADO' | 'ELIMINADO' | 'PASADO_A_OBSOLETO'
+export type AccionDocumento = 'SUBIDO' | 'ABIERTO' | 'DESCARGADO' | 'ELIMINADO' | 'PASADO_A_OBSOLETO' | 'REVISADO'
 
 export const ACCIONES_DOCUMENTO: { valor: AccionDocumento; etiqueta: string }[] = [
   { valor: 'SUBIDO', etiqueta: 'Subió' },
@@ -10,6 +10,7 @@ export const ACCIONES_DOCUMENTO: { valor: AccionDocumento; etiqueta: string }[] 
   { valor: 'DESCARGADO', etiqueta: 'Descargó' },
   { valor: 'ELIMINADO', etiqueta: 'Eliminó' },
   { valor: 'PASADO_A_OBSOLETO', etiqueta: 'Pasó a Obsoleto' },
+  { valor: 'REVISADO', etiqueta: 'Marcó revisado' },
 ]
 
 export function etiquetaAccion(accion: string): string {
@@ -23,6 +24,8 @@ export function claseAccion(accion: string): string {
       return 'border-destructive/40 bg-destructive/10 text-destructive'
     case 'PASADO_A_OBSOLETO':
       return 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+    case 'REVISADO':
+      return 'border-sky-600/40 bg-sky-600/10 text-sky-800 dark:text-sky-300'
     case 'SUBIDO':
       return 'border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300'
     default:
