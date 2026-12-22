@@ -33,9 +33,10 @@ const RUTAS_SOLO_ADMIN = ['/ausencias']
 
 /**
  * Rutas de solo admin general o Admin de KPIs, sin Recurso propio. El registro de
- * actividad de documentos lo revisa quien gestiona los accesos de KPIs/ISO.
+ * actividad de documentos y la lista maestra los revisa quien gestiona los accesos
+ * de KPIs/ISO.
  */
-const RUTAS_ADMIN_O_ADMIN_KPIS = ['/kpis/actividad']
+const RUTAS_ADMIN_O_ADMIN_KPIS = ['/kpis/actividad', '/kpis/lista-maestra']
 
 function coincidePrefijo(prefijo: string, path: string) {
   return path === prefijo || path.startsWith(prefijo + '/')

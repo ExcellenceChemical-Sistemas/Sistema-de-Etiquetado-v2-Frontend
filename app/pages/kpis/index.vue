@@ -1,12 +1,12 @@
 <!-- pages/kpis/index.vue -->
 <script setup lang="ts">
-import { FolderKanban, ChevronRight, History } from "@lucide/vue";
+import { FolderKanban, ChevronRight, History, ListChecks } from "@lucide/vue";
 import { useAccesoKpisIso } from '~/composables/useAccesoKpisIso'
 import NuevoAnioDialog from '~/components/kpis/NuevoAnioDialog.vue'
 
 const { listarRaices } = useCarpetas()
 const { cargar: cargarUsuarioActual, esAdmin, usuarioActual } = useUsuarioActual()
-/** El registro de actividad lo revisa quien gestiona accesos (ver rutasPermisos.ts). */
+/** El registro de actividad y la lista maestra los revisa quien gestiona accesos (ver rutasPermisos.ts). */
 const veActividad = computed(() => esAdmin.value || usuarioActual.value?.esAdminKpis === true)
 const { puedeVerCarpeta } = useAccesoKpisIso()
 
@@ -42,6 +42,12 @@ const raicesVisibles = computed(() => raices.value.filter((r) => puedeVerCarpeta
         </p>
       </div>
       <div v-if="!cargando" class="flex flex-wrap items-center gap-2">
+        <Button v-if="veActividad" variant="outline" as-child>
+          <NuxtLink to="/kpis/lista-maestra">
+            <ListChecks class="mr-2 h-4 w-4" />
+            Lista maestra
+          </NuxtLink>
+        </Button>
         <Button v-if="veActividad" variant="outline" as-child>
           <NuxtLink to="/kpis/actividad">
             <History class="mr-2 h-4 w-4" />
