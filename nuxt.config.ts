@@ -11,6 +11,12 @@ export default defineNuxtConfig({
     componentDir: "./app/components/ui",
   },
   css: ["~/assets/css/tailwind.css", "vue-sonner/style.css"],
+  // Los errores al cargar un archivo de /_nuxt/ los maneja
+  // plugins/recuperar-archivo-faltante.client.ts (reemplaza un 404 guardado en
+  // caché antes de recargar); 'manual' apaga la recarga automática de Nuxt.
+  experimental: {
+    emitRouteChunkError: "manual",
+  },
   vite: {
     plugins: [tailwindcss()],
   },
