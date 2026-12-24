@@ -14,6 +14,7 @@ import { useProveedoresQuery } from "~/composables/useProveedores";
 import { usePermiso } from "~/composables/usePermiso";
 import { useGenerarEtiqueta, useVistaPrevia } from "~/composables/useEtiquetas";
 import AlertasImpresion from "~/components/etiquetas/AlertasImpresion.vue";
+import CalculadoraDensidad from "~/components/etiquetas/CalculadoraDensidad.vue";
 import type { Lote } from "~/types/lote";
 
 import {
@@ -233,6 +234,21 @@ async function imprimir(values: GenerarEtiquetaFormValues) {
     copiaActual.value = 0;
     totalCopias.value = 0;
   }
+}
+
+// La calculadora de densidad pasa el volumen pedido como cantidad neta y el
+// peso del envase lleno como peso bruto.
+function usarCalculadora(valores: {
+  cantidadNeta: string;
+  unidadNeta: "L" | "ML";
+  pesoBruto: string;
+  unidadBruto: "GR" | "KG";
+}) {
+  cantidadNeta.value = valores.cantidadNeta;
+  unidadNeta.value = valores.unidadNeta;
+  pesoBruto.value = valores.pesoBruto;
+  unidadBruto.value = valores.unidadBruto;
+  toast.success("Cantidad neta y peso bruto cargados en la etiqueta");
 }
 
 function limpiarFormulario() {
@@ -532,6 +548,8 @@ function limpiarFormulario() {
         </CardFooter>
       </Card>
     </form>
+
+    <CalculadoraDensidad @usar="usarCalculadora" />
     <Dialog v-model:open="previaOpen">
       <!-- overflow-y-auto nativo + .scroll-tema (ver tailwind.css): mismo
            motivo que en productos/index.vue — el ScrollArea de shadcn no
