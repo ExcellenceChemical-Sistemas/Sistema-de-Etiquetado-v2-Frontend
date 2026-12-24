@@ -104,6 +104,12 @@ frontend build, so there's one single source of truth for the key pair. Opt-in b
 same alerts already shown in the campana (see backend `CLAUDE.md`, `PushService`) — this is a
 delivery channel on top of `Notificacion`, not a replacement.
 
+**Deploys and cached 404s.** Cloudflare answers a missing `/_nuxt/` file with a 404 carrying the same
+`max-age=31536000, immutable` as the real files (`_headers`), so a browser that hit a 404 during a deploy keeps it even
+across reloads. `plugins/recuperar-archivo-faltante.client.ts` handles `app:chunkError`: re-fetches the file with
+`cache: 'reload'` (replacing the cached 404) and then `reloadNuxtApp`; `experimental.emitRouteChunkError: 'manual'` turns
+off Nuxt's own reload so it doesn't race it.
+
 **Session stays in sync.** `plugins/refrescar-permisos.client.ts` re-fetches `/usuarios/me` when the tab
 regains focus and every 5 min (`useUsuarioActual().refrescar()`); on a change it toasts and, if the current
 route is no longer allowed, sends the user home. `useApi`'s response interceptor signs the user out on a 403
