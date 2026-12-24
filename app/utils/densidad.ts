@@ -9,8 +9,11 @@ export interface DatosDensidad {
   volumen: string;
   unidadVolumen: UnidadVolumen;
   envase: string;
+  // Cada peso con su unidad: el envase vacío suele pesarse en gramos y el
+  // lleno en kilos.
+  unidadEnvase: UnidadPeso;
   total: string;
-  unidadPeso: UnidadPeso;
+  unidadTotal: UnidadPeso;
 }
 
 export type ResultadoDensidad =
@@ -26,6 +29,10 @@ export function leerNumero(texto: string): number | null {
   return Number(limpio);
 }
 
+function aGramos(valor: number, unidad: UnidadPeso): number {
+  return unidad === "KG" ? valor * 1000 : valor;
+}
+
 export function calcularDensidad(datos: DatosDensidad): ResultadoDensidad {
   const textos = [datos.volumen, datos.envase, datos.total];
   if (textos.some((t) => t.trim() === "")) return { estado: "incompleto" };
@@ -39,16 +46,17 @@ export function calcularDensidad(datos: DatosDensidad): ResultadoDensidad {
   if (volumen <= 0) {
     return { estado: "error", mensaje: "El volumen tiene que ser mayor a 0" };
   }
-  if (total <= envase) {
+  const envaseGramos = aGramos(envase, datos.unidadEnvase);
+  const totalGramos = aGramos(total, datos.unidadTotal);
+  if (totalGramos <= envaseGramos) {
     return {
       estado: "error",
-      mensaje: "El peso total tiene que ser mayor que el del envase vacío",
+      mensaje: "El envase lleno tiene que pesar más que el vacío (revisá las unidades)",
     };
   }
 
-  const aGramos = datos.unidadPeso === "KG" ? 1000 : 1;
   const mililitros = datos.unidadVolumen === "L" ? volumen * 1000 : volumen;
-  const netoGramos = (total - envase) * aGramos;
+  const netoGramos = totalGramos - envaseGramos;
   return {
     estado: "ok",
     netoGramos,
